@@ -2799,7 +2799,7 @@
         if (!rv.ok) { showToast('🎁 ' + (rv.error || 'No se pudo usar tu premio o puntos')); updateCartUI(); renderResumenCheckout(); return; }
       }
       const pedidoKey = registrarPedido({ nombre: name, tel: phone, email: email.trim(), calle: isPickup ? '' : a.calle, colonia: isPickup ? '' : a.colonia, zona: isPickup ? '' : a.zona, maps: isPickup ? '' : maps,
-        lat: isPickup ? '' : envioCalc.lat, lng: isPickup ? '' : envioCalc.lng, km: isPickup ? '' : envioCalc.km, envio: isPickup ? '' : envioCalc.monto }, llaveNueva);
+        lat: isPickup ? '' : envioCalc.lat, lng: isPickup ? '' : envioCalc.lng, km: isPickup ? '' : envioCalc.km, envio: isPickup ? '' : envioCalc.monto, ivaEnv: isPickup ? '' : '1' }, llaveNueva);
 
       if (!pagoEnLinea() || !pedidoKey) {
         if (pedidoKey) {

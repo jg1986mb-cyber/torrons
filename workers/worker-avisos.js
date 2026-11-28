@@ -140,8 +140,8 @@ function minutosPreparacion(o, prep) {
 async function crearEntrega(env, key, o, prep) {
   const c = o.cliente || {};
   const env_ = Number(c.envio) > 0 ? Number(c.envio) : 30;
-  // Desde esta fecha el envío del cliente incluye 12% de IVA; el motorista recibe el 100% de la tarifa (sin IVA)
-  const mot_ = (Number(o.ts) || 0) >= Date.parse('2026-11-28T21:00:00Z') ? Math.round(env_ / 1.12 * 100) / 100 : env_;
+  // Pedidos con ivaEnv: el envío del cliente incluye 12% de IVA; el motorista recibe el 100% de la tarifa (sin IVA)
+  const mot_ = String(c.ivaEnv || '') === '1' ? Math.round(env_ / 1.12 * 100) / 100 : env_;
   const r = await db(env, `entregas/${key}.json`, { headers: { 'X-Firebase-ETag': 'true' } });
   const etag = r.headers.get('ETag');
   if ((await r.json()) !== null) return null;

@@ -1528,9 +1528,8 @@
     }
     setInterval(vencerViajes, 30000);
     function envioDe(o) { const c = o.cliente || {}; const e = Number(c.envio); return e > 0 ? e : 30; }
-    // Desde esta fecha el envío que paga el cliente incluye 12% de IVA; el motorista recibe el 100% de la tarifa (envío sin IVA)
-    const IVA_ENVIO_DESDE = Date.parse('2026-11-28T21:00:00Z');
-    function conIvaEnvio(o) { return (Number(o.ts) || 0) >= IVA_ENVIO_DESDE; }
+    // Pedidos marcados con ivaEnv: el envío que pagó el cliente incluye 12% de IVA; el motorista recibe el 100% de la tarifa (envío sin IVA)
+    function conIvaEnvio(o) { return String((o.cliente || {}).ivaEnv || '') === '1'; }
     function motDe(o) { const e = envioDe(o); return conIvaEnvio(o) ? Math.round(e / 1.12 * 100) / 100 : e; }
     function ivaEnvioDe(o) { return Math.round((envioDe(o) - motDe(o)) * 100) / 100; }
     function entregaBadge(o) {
