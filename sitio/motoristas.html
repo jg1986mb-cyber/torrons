@@ -71,7 +71,7 @@
   <div id="toast"></div>
 
   <script>
-    const VERSION_TERMINOS = 2;
+    const VERSION_TERMINOS = 3;
     const TERMINOS = [
       'Trato a cada cliente con respeto y amabilidad, y uso un lenguaje adecuado.',
       'Entrego el pedido completo, cerrado y en buen estado. No abro ni consumo productos.',
@@ -82,7 +82,8 @@
       'Trabajo de forma independiente: elijo cuándo conectarme y qué viajes acepto.',
       'No tengo relación laboral, horario ni exclusividad con Café Torrons. Uso mi propio vehículo y equipo, tengo mi propio seguro y respondo por accidentes, multas o daños en mis viajes.',
       'Uso los datos de los clientes solo para la entrega y no los guardo ni comparto.',
-      'Gano el 100% del envío de cada viaje. Los pagados con tarjeta se liquidan cada semana.',
+      'Gano el 100% de la tarifa de envío de cada viaje (el envío sin IVA). El IVA del envío es de Café Torrons: en contra entrega lo cobro al cliente y se descuenta en mi liquidación semanal.',
+      'Entrego a Café Torrons una factura por mis servicios y pago mis propios impuestos ante la SAT.',
       'Café Torrons puede desactivar mi cuenta si no cumplo estas condiciones.'
     ];
     const VENCE_MIN = 10; // los viajes que nadie acepta en 10 min desaparecen
@@ -270,11 +271,11 @@
 
       // disponibles
       $('disponibles').innerHTML = disp.length ? disp.map(e => {
-        const pago = num(e.pago), cobrar = num(e.cobrar), km = num(e.km);
+        const pago = num(e.pago), cobrar = num(e.cobrar), iva = num(e.iva), km = num(e.km);
         return `<div class="card ${nuevos.some(n => n.key === e.key) ? 'nuevo-viaje' : ''}">
           <div style="display:flex;gap:8px;align-items:flex-start;"><div class="t1" style="flex:1">📍 ${esc(e.zona || 'Zona')}${e.colonia ? ' · ' + esc(e.colonia) : ''}</div>
             <button class="x-ocultar" onclick="ocultarViaje('${e.key}')" title="Quitar de mi lista">✕</button></div>
-          <div class="ganas">${km > 0 ? km + ' km desde Torrons · ' : ''}${pago > 0 ? 'Ganas ' + q(pago) : 'Cobras ' + q(cobrar) + ' en efectivo (es tuyo)'}</div>
+          <div class="ganas">${km > 0 ? km + ' km desde Torrons · ' : ''}${pago > 0 ? 'Ganas ' + q(pago) : 'Cobras ' + q(cobrar) + ' en efectivo · ganas ' + q(cobrar - iva)}</div>
           <div class="gris" style="margin-top:4px;">Pedido #${esc(e.codigo || '')} · recoger en 1a av. A 1-00, zona 2</div>
           <div class="vence">⏱️ Disponible ${Math.max(1, VENCE_MIN - Math.floor((Date.now() - num(e.creado)) / 60000))} min más</div>
           ${actual ? '<button class="btn claro" disabled>Termina tu viaje actual primero</button>' : `<button class="btn verde" onclick="aceptar('${e.key}', this)">✅ Aceptar viaje</button>`}
@@ -284,22 +285,23 @@
       // semana
       const ini = inicioSemana();
       const mias = todas.filter(e => e.motorista === uid && e.estado === 'entregado' && num(e.entregadoTs) >= ini);
-      const porCobrar = mias.reduce((s, e) => s + num(e.pago), 0), efectivo = mias.reduce((s, e) => s + num(e.cobrar), 0);
+      const porCobrar = mias.reduce((s, e) => s + num(e.pago), 0), efectivo = mias.reduce((s, e) => s + num(e.cobrar), 0), ivaEf = mias.reduce((s, e) => s + num(e.iva), 0);
+      const neto = porCobrar - ivaEf;
       $('semana').innerHTML = `<div class="card"><div class="t1">${mias.length} viaje${mias.length === 1 ? '' : 's'} entregado${mias.length === 1 ? '' : 's'}</div>
-        <div class="ganas">Torrons te paga: ${q(porCobrar)}</div>
-        ${efectivo > 0 ? `<div class="linea">Cobraste en efectivo: ${q(efectivo)}</div>` : ''}
-        <div class="linea"><b>Total ganado: ${q(porCobrar + efectivo)}</b></div></div>`;
+        <div class="ganas">${neto >= 0 ? 'Torrons te paga' : 'Entregas a Torrons'}: ${q(Math.abs(neto))}</div>
+        ${efectivo > 0 ? `<div class="linea">Cobraste en efectivo: ${q(efectivo)}${ivaEf > 0 ? ' (de eso, IVA para Torrons: ' + q(ivaEf) + ')' : ''}</div>` : ''}
+        <div class="linea"><b>Total ganado: ${q(porCobrar + efectivo - ivaEf)}</b></div></div>`;
     }
 
     function tarjetaActual(e) {
       const p = privadoKey === e.key ? privado : null;
-      const cobrar = num(e.cobrar), pago = num(e.pago);
+      const cobrar = num(e.cobrar), pago = num(e.pago), iva = num(e.iva);
       let h = `<div class="card"><div class="t1 naranja">${e.estado === 'asignado' ? '1️⃣ Ve a Torrons a recoger el pedido #' : '2️⃣ Entrega el pedido #'}${esc(e.codigo || '')}</div>`;
       if (p) {
         h += `<div class="linea"><b>👤 ${esc(p.cliente)}</b></div><div class="linea">📍 ${esc(p.direccion)}</div>`;
         if (num(p.productos) > 0) h += `<div class="gris" style="margin-top:4px;">🛍️ ${num(p.productos)} producto(s) · revisa que vaya todo cerrado</div>`;
       } else h += '<p class="vacio">Cargando datos del cliente…</p>';
-      h += cobrar > 0 ? `<div class="cobra">💵 COBRA ${q(cobrar)} DE ENVÍO EN EFECTIVO (es tuyo). Los productos ya están pagados.</div>`
+      h += cobrar > 0 ? `<div class="cobra">💵 COBRA ${q(cobrar)} DE ENVÍO EN EFECTIVO${iva > 0 ? ' · ganas ' + q(cobrar - iva) + ' (IVA ' + q(iva) + ' se descuenta en tu liquidación)' : ' (es tuyo)'}. Los productos ya están pagados.</div>`
                       : `<div class="ganas" style="margin-top:8px;">💳 Todo pagado con tarjeta. No cobres nada. Ganas ${q(pago)}.</div>`;
       if (e.estado === 'asignado') {
         h += `<a class="btn azul" href="${TORRONS_MAPA}" target="_blank" rel="noopener">🗺️ Cómo llegar a Torrons</a>

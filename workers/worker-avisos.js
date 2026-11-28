@@ -140,13 +140,15 @@ function minutosPreparacion(o, prep) {
 async function crearEntrega(env, key, o, prep) {
   const c = o.cliente || {};
   const env_ = Number(c.envio) > 0 ? Number(c.envio) : 30;
+  // Desde esta fecha el envío del cliente incluye 12% de IVA; el motorista recibe el 100% de la tarifa (sin IVA)
+  const mot_ = (Number(o.ts) || 0) >= Date.parse('2026-11-28T21:00:00Z') ? Math.round(env_ / 1.12 * 100) / 100 : env_;
   const r = await db(env, `entregas/${key}.json`, { headers: { 'X-Firebase-ETag': 'true' } });
   const etag = r.headers.get('ETag');
   if ((await r.json()) !== null) return null;
   const entrega = {
     estado: 'disponible', creado: Date.now(), codigo: key.slice(-5).toUpperCase(),
     zona: c.zona || '', colonia: c.colonia || '', km: Number(c.km) || 0, metodo: o.metodo, prepMin: prep,
-    pago: o.metodo === 'delivery' ? env_ : 0, cobrar: o.metodo === 'cash' ? env_ : 0, auto: true
+    pago: o.metodo === 'delivery' ? mot_ : 0, cobrar: o.metodo === 'cash' ? env_ : 0, iva: o.metodo === 'cash' ? Math.round((env_ - mot_) * 100) / 100 : 0, auto: true
   };
   const w = await db(env, `entregas/${key}.json`, { method: 'PUT', headers: { 'if-match': etag }, body: JSON.stringify(entrega) });
   if (!w.ok) return null;
