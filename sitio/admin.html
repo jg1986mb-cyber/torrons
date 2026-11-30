@@ -320,6 +320,22 @@
       <!-- Ventas -->
       <div class="panel" id="panel-ventas">
         <div class="kpis" id="kpis"></div>
+        <div class="card" id="iva-card">
+          <div class="toolbar" style="flex-wrap:wrap;gap:8px;">
+            <h3 style="margin:0">🧾 IVA y comisiones del mes</h3>
+            <input type="month" id="iva-mes" class="txt" style="width:auto;margin-left:auto" onchange="renderIva()">
+          </div>
+          <div id="iva-res"></div>
+          <details style="margin-top:8px;"><summary class="hint" style="cursor:pointer">⚙️ Comisión de Paggo</summary>
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:6px;">
+              <div><label>Porcentaje (%)</label><input id="pg-pct" type="number" step="0.01" class="txt"></div>
+              <div><label>Fijo por cobro (Q)</label><input id="pg-fijo" type="number" step="0.01" class="txt"></div>
+              <button class="btn small" onclick="guardarPaggo()">Guardar</button>
+            </div>
+            <p class="hint">Revisa tu porcentaje en la app o el contrato de Paggo. Se calcula sobre lo cobrado con tarjeta.</p>
+          </details>
+          <p class="hint" style="margin-top:8px;">Estimado con los pedidos pagados del mes (sin cancelados). Precios con IVA incluido: IVA = monto × 12 / 112. No incluye el crédito fiscal de tus compras (ingredientes, gas, etc.): tu contador lo resta para la declaración final.</p>
+        </div>
         <div class="card">
           <div class="toolbar">
             <label><input type="checkbox" id="only-confirmed" onchange="renderSales()"> Contar solo pedidos confirmados</label>
@@ -706,6 +722,7 @@
       listen(db.ref('entregas').orderByChild('creado').limitToLast(400), s => { entregas = s.val() || {}; renderMotoristas(); renderViajes(); renderOrders(); vencerViajes(); });
       listen(db.ref('config/motoristas'), s => { cfgMoto = Object.assign({ modo: 'imprimir', llegadaMin: 10 }, s.val() || {}); cargarTiempos(); });
       listen(db.ref('config/prep'), s => { prepCfg = s.val() || {}; cargarTiempos(); });
+      listen(db.ref('config/paggo'), s => { const v = s.val() || {}; paggoCfg = { pct: Number(v.pct) || 0, fijo: Number(v.fijo) || 0 }; const a = document.getElementById('pg-pct'), b = document.getElementById('pg-fijo'); if (a && document.activeElement !== a) a.value = paggoCfg.pct || ''; if (b && document.activeElement !== b) b.value = paggoCfg.fijo || ''; renderIva(); });
       listen(db.ref('config/envio'), s => { const v = s.val() || {}; tarifa = { base: Number(v.base) || 15, porKm: Number(v.porKm) || 4, minimo: Number(v.minimo) || 20, maxKm: Number(v.maxKm) || 12 }; cargarTarifa(); });
 
       listen(db.ref('seguimiento').orderByChild('ts').limitToLast(500), s => { seguimiento = s.val() || {}; renderOrders(); revisarAlarma(); });
@@ -1139,6 +1156,61 @@
         .catch(permError);
     }
 
+    // ---------- IVA y comisiones del mes ----------
+    let paggoCfg = { pct: 0, fijo: 0 };
+    const r2 = n => Math.round(n * 100) / 100;
+    const ivaDe = n => r2(n * 12 / 112);
+    function guardarPaggo() {
+      const pct = Number(document.getElementById('pg-pct').value) || 0, fijo = Number(document.getElementById('pg-fijo').value) || 0;
+      if (pct < 0 || pct > 15 || fijo < 0 || fijo > 20) return toast('Revisa los valores de la comisión');
+      db.ref('config/paggo').set({ pct, fijo }).then(() => toast('✅ Comisión guardada')).catch(permError);
+    }
+    function renderIva() {
+      const el = document.getElementById('iva-res'), mesIn = document.getElementById('iva-mes'); if (!el || !mesIn) return;
+      if (!mesIn.value) { const d = new Date(); mesIn.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+      const [y, m] = mesIn.value.split('-').map(Number);
+      const desde = new Date(y, m - 1, 1).getTime(), hasta = new Date(y, m, 1).getTime();
+      const delMes = orders.filter(o => o.ts >= desde && o.ts < hasta && o.estado !== 'cancelado' && o.pago && o.pago.estado === 'pagado');
+      let comida = 0, envTarjeta = 0, envEfectivo = 0, ivaMotos = 0, baseMotos = 0, cobradoTarjeta = 0, cobros = 0, viejos = 0;
+      delMes.forEach(o => {
+        const c = o.cliente || {};
+        const env = o.metodo === 'pickup' ? 0 : (Number(c.envio) || 0);
+        const pag = Number(o.pago.montoPaggo);
+        const envT = o.metodo === 'delivery' ? env : 0;
+        const tarjeta = pag > 0 ? pag : Math.max(0, (Number(o.subtotal) || 0) - ((o.cupon && Number(o.cupon.descuento)) || 0)) + envT;
+        cobradoTarjeta += tarjeta; cobros++;
+        comida += Math.max(0, tarjeta - envT);
+        if (env > 0) {
+          if (o.metodo === 'delivery') envTarjeta += env; else envEfectivo += env;
+          if (String(c.ivaEnv || '') === '1') { ivaMotos += env - env / 1.12; baseMotos += env; } else viejos++;
+        }
+      });
+      const ivaComida = ivaDe(comida); ivaMotos = r2(ivaMotos);
+      const comision = r2(cobradoTarjeta * paggoCfg.pct / 100 + cobros * paggoCfg.fijo);
+      const ivaComision = ivaDe(comision);
+      const debito = r2(ivaComida + ivaMotos), aPagar = r2(debito - ivaComision);
+      const fila = (a, b, fuerte) => `<tr${fuerte ? ' style="font-weight:800"' : ''}><td>${a}</td><td style="text-align:right;white-space:nowrap">${b}</td></tr>`;
+      const nombreMes = new Date(y, m - 1, 1).toLocaleDateString('es-GT', { month: 'long', year: 'numeric' });
+      el.innerHTML = `<div class="kpis" style="margin:10px 0">
+          <div class="kpi"><div class="k-label">🍔 IVA comida</div><div class="k-value">${q(ivaComida)}</div><div class="k-sub">ventas ${q(comida)}</div></div>
+          <div class="kpi"><div class="k-label">🛵 IVA motos (envíos)</div><div class="k-value">${q(ivaMotos)}</div><div class="k-sub">envíos con IVA ${q(baseMotos)}</div></div>
+          <div class="kpi" style="border:2px solid #e86a17"><div class="k-label">🧾 IVA total del mes</div><div class="k-value">${q(debito)}</div><div class="k-sub">${delMes.length} pedido${delMes.length === 1 ? '' : 's'} · ${nombreMes}</div></div>
+        </div>
+        <div class="table-wrap"><table>
+          ${fila('🍔 Ventas de comida (cobrado con tarjeta, sin envío)', q(comida))}
+          ${fila('&nbsp;&nbsp;IVA comida (débito)', q(ivaComida))}
+          ${fila('🛵 Envíos cobrados con tarjeta', q(envTarjeta))}
+          ${fila('🛵 Envíos cobrados en efectivo por el motorista', q(envEfectivo))}
+          ${fila('&nbsp;&nbsp;IVA motos (débito)', q(ivaMotos))}
+          ${fila('🧾 IVA débito total', q(debito), true)}
+          ${fila(`💳 Comisión Paggo estimada (${paggoCfg.pct || 0}%${paggoCfg.fijo ? ' + Q' + paggoCfg.fijo + ' c/u' : ''} sobre ${q(cobradoTarjeta)})`, q(comision))}
+          ${fila('&nbsp;&nbsp;IVA de la comisión (crédito, si Paggo te factura)', '− ' + q(ivaComision))}
+          ${fila('💰 IVA a pagar estimado (antes del crédito de tus compras)', q(aPagar), true)}
+        </table></div>
+        ${!paggoCfg.pct ? '<p class="hint" style="color:#c62828">⚠️ Configura el porcentaje de Paggo abajo para calcular la comisión.</p>' : ''}
+        ${viejos ? `<p class="hint">${viejos} envío(s) del mes son de antes del cambio y no llevan IVA (el motorista recibió el envío completo).</p>` : ''}`;
+    }
+
     // ---------- Ventas ----------
     const DAY = 86400000;
     function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); }
@@ -1196,6 +1268,7 @@
         });
       });
 
+      renderIva();
       document.getElementById('kpis').innerHTML = [
         ['Hoy', totals.today], ['Esta semana', totals.week], ['Este mes', totals.month], ['Este año', totals.year]
       ].map(([l, t]) => `<div class="kpi"><div class="k-label">${l}</div><div class="k-value">${q(t[1])}</div><div class="k-sub">${t[0]} pedido${t[0] === 1 ? '' : 's'}</div></div>`).join('');
