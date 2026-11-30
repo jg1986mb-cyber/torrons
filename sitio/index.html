@@ -1434,7 +1434,7 @@
       <div class="info-card">
         <h3>💳 Formas de pago</h3>
         <p>Tarjeta <strong>Visa</strong> o <strong>Mastercard</strong>: después de confirmar el pedido te enviamos el link de <strong>Paggo</strong>.<br>
-        <strong>Envío contra entrega:</strong> pagas tus productos con tarjeta y el envío se lo pagas en efectivo al motorista.</p>
+        Productos y envío se pagan juntos con tarjeta, y Paggo te emite la <strong>factura electrónica (FEL)</strong> con tu NIT o CF.</p>
       </div>
     </div>
 
@@ -1476,7 +1476,6 @@
       <div class="delivery-seg" role="radiogroup" aria-label="Forma de entrega">
         <label class="delivery-option" data-method="delivery"><input type="radio" name="delivery-method" value="delivery" onchange="setDeliveryMethod('delivery')"><span>🚚 Delivery</span></label>
         <label class="delivery-option" data-method="pickup"><input type="radio" name="delivery-method" value="pickup" onchange="setDeliveryMethod('pickup')"><span>🏪 Retiro</span></label>
-        <label class="delivery-option" data-method="cash"><input type="radio" name="delivery-method" value="cash" onchange="setDeliveryMethod('cash')"><span>🛵 Contra entrega</span></label>
       </div>
       <div class="delivery-hint" id="delivery-hint"></div>
     </div>
@@ -1947,7 +1946,8 @@
     let deliveryMethod = 'delivery';
     try {
       const saved = localStorage.getItem('torrons_delivery_method');
-      if (['delivery', 'pickup', 'cash'].includes(saved)) deliveryMethod = saved;
+      if (saved === 'cash') deliveryMethod = 'delivery'; // ya no hay contra entrega: todo se paga con tarjeta
+      else if (['delivery', 'pickup'].includes(saved)) deliveryMethod = saved;
     } catch (e) {}
 
     // ========== ENVÍO POR DISTANCIA ==========
@@ -3626,12 +3626,12 @@
         voz: 'Con Crea tu Torrons armas tu sándwich o tus papas a tu manera. En el menú de arriba toca Crea tu Torrons. En el paso uno elige tu base. En el paso dos toca los ingredientes que quieras agregar. Abajo verás la lista de lo que escogiste y el subtotal. Cuando esté perfecto, toca Guardar en carrito. ¡Tu creación queda lista para pedir!',
         accion: ['🛠️ Ir a Crea tu Torrons', 'guiaIr("#crea-torrons")'] },
       { id: 'carrito', imgs: {"0": "carrito1", "1": "carrito2", "3": "pedido4", "4": "carrito3", "5": "carrito4"}, ico: '🧺', t: 'Guía del carrito y tus datos',
-        pasos: ['Toca <b>🛒 Carrito</b>. Arriba eliges cómo lo recibes: <b>Delivery, Retiro o Contra entrega</b>.', 'Si tienes un <b>cupón</b>, escríbelo en la casilla de cupón.', 'Usa <b>+ / −</b> para cambiar cantidades y la nota para pedidos especiales.', 'Toca <b>➡️ Continuar con el pedido</b>.', 'Escribe tu <b>nombre</b> y <b>número de contacto</b>; el correo es opcional (para tu comprobante).', 'Si es a domicilio: calle y número, colonia, zona y marca tu <b>📍 ubicación</b> en el mapa.'],
-        voz: 'En el carrito revisas todo antes de pedir. Toca el botón Carrito. Arriba eliges cómo lo quieres recibir: delivery, retiro en el local o envío contra entrega. Si tienes un cupón, escríbelo en la casilla de cupón. Con los botones de más y menos cambias las cantidades, y puedes dejar una nota para algo especial. Luego toca Continuar con el pedido. Escribe tu nombre completo y tu número de contacto; el correo es opcional y sirve para enviarte el comprobante. Si es a domicilio, escribe tu calle y número, la colonia, la zona, y marca tu ubicación exacta en el mapa.',
+        pasos: ['Toca <b>🛒 Carrito</b>. Arriba eliges cómo lo recibes: <b>Delivery o Retiro</b>.', 'Si tienes un <b>cupón</b>, escríbelo en la casilla de cupón.', 'Usa <b>+ / −</b> para cambiar cantidades y la nota para pedidos especiales.', 'Toca <b>➡️ Continuar con el pedido</b>.', 'Escribe tu <b>nombre</b> y <b>número de contacto</b>; el correo es opcional (para tu comprobante).', 'Si es a domicilio: calle y número, colonia, zona y marca tu <b>📍 ubicación</b> en el mapa.'],
+        voz: 'En el carrito revisas todo antes de pedir. Toca el botón Carrito. Arriba eliges cómo lo quieres recibir: delivery o retiro en el local. Si tienes un cupón, escríbelo en la casilla de cupón. Con los botones de más y menos cambias las cantidades, y puedes dejar una nota para algo especial. Luego toca Continuar con el pedido. Escribe tu nombre completo y tu número de contacto; el correo es opcional y sirve para enviarte el comprobante. Si es a domicilio, escribe tu calle y número, la colonia, la zona, y marca tu ubicación exacta en el mapa.',
         accion: ['🛒 Abrir mi carrito', 'guiaCerrar(); toggleCart()'] },
       { id: 'delivery', imgs: {"0": "delivery1", "2": "carrito4"}, ico: '🛵', t: 'Cómo pedir delivery',
-        pasos: ['En el carrito elige <b>🚚 Delivery</b> (o <b>🛵 Contra entrega</b> si pagas el envío en efectivo al motorista).', 'Toca <b>➡️ Continuar con el pedido</b> y escribe tu dirección.', 'Toca <b>📍 Usar mi ubicación actual</b> o toca el mapa donde quieres recibirlo.', 'El costo del envío se calcula solo según la distancia.', 'Confirma tu pedido. Uno de nuestros motoristas te lo lleva.'],
-        voz: 'Para pedir a domicilio, en el carrito elige Delivery. Si prefieres pagar el envío en efectivo al motorista, elige Contra entrega. Toca Continuar con el pedido y escribe tu dirección. Después toca Usar mi ubicación actual, o toca el mapa en el punto exacto donde quieres recibirlo. El costo del envío se calcula solito, según la distancia. Confirma tu pedido, y uno de nuestros motoristas te lo lleva calientito.',
+        pasos: ['En el carrito elige <b>🚚 Delivery</b>. El envío se paga junto con tu pedido, con tarjeta.', 'Toca <b>➡️ Continuar con el pedido</b> y escribe tu dirección.', 'Toca <b>📍 Usar mi ubicación actual</b> o toca el mapa donde quieres recibirlo.', 'El costo del envío se calcula solo según la distancia.', 'Confirma tu pedido. Uno de nuestros motoristas te lo lleva.'],
+        voz: 'Para pedir a domicilio, en el carrito elige Delivery. El envío se paga junto con tu pedido, con tarjeta. Toca Continuar con el pedido y escribe tu dirección. Después toca Usar mi ubicación actual, o toca el mapa en el punto exacto donde quieres recibirlo. El costo del envío se calcula solito, según la distancia. Confirma tu pedido, y uno de nuestros motoristas te lo lleva calientito.',
         accion: ['🛒 Abrir mi carrito', 'guiaCerrar(); toggleCart()'] },
       { id: 'cuanto', ico: '💰', t: '¿Cuánto me sale el envío?', cotizador: true,
         pasos: [],
