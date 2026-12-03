@@ -45,13 +45,19 @@
     /* Menú negro: todas las opciones a la vista */
     header { flex-direction: column; align-items: stretch; padding: 10px 12px 10px; gap: 8px; }
     .hdr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .tabs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+    .tabs { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
+    .enl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+    .enl { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid #eee; border-radius: 12px; text-decoration: none; color: inherit; background: #fffaf5; }
+    .enl:hover { border-color: var(--primary); }
+    .enl-i { font-size: 1.6rem; }
+    .enl b { display: block; } .enl small { color: #888; word-break: break-all; }
+
     .tab { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 4px 6px; border-radius: 12px; border: 1px solid #3a3a3a; background: #262626; color: #e8e2dc; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 0.74rem; line-height: 1.1; }
     .tab i { font-style: normal; font-size: 1.25rem; line-height: 1.1; }
     .tab:hover { background: #333; }
     .tab.active { background: var(--primary); color: white; border-color: var(--primary); }
     .tabs .tab .badge-new { position: absolute; top: -5px; right: -3px; margin: 0; }
-    @media (max-width: 560px) { .tabs { grid-template-columns: repeat(4, 1fr); } header h1 { font-size: .98rem; } }
+    @media (max-width: 560px) { .tabs { grid-template-columns: repeat(5, 1fr); } header h1 { font-size: .98rem; } }
     .panel { display: none; }
     .panel.active { display: block; }
     .card { background: white; border-radius: 14px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; }
@@ -277,6 +283,7 @@
       <button class="tab" data-tab="club" onclick="showTab('club')"><i>🎰</i>Club</button>
       <button class="tab" data-tab="motoristas" onclick="showTab('motoristas')"><i>🛵</i>Motoristas <span id="sol-badge" class="badge-new" style="display:none">0</span></button>
       <button class="tab" data-tab="ajustes" onclick="showTab('ajustes')"><i>⚙️</i>Ajustes</button>
+      <button class="tab" data-tab="enlaces" onclick="showTab('enlaces')"><i>🔗</i>Enlaces</button>
     </nav>
   </header>
 
@@ -465,6 +472,31 @@
       </div>
 
       <!-- Horario -->
+      <div class="panel" id="panel-enlaces">
+        <div class="card"><h3 style="margin-top:0">☕ Café Torrons</h3><div class="enl-grid">
+          <a class="enl" href="https://torronsgt.pages.dev/" target="_blank" rel="noopener"><span class="enl-i">🛒</span><span><b>Página de pedidos</b><small>torronsgt.pages.dev</small></span></a>
+          <a class="enl" href="https://torronsgt.pages.dev/admin" target="_blank" rel="noopener"><span class="enl-i">🧑‍🍳</span><span><b>Admin (esta app)</b><small>torronsgt.pages.dev/admin</small></span></a>
+          <a class="enl" href="https://torronsgt.pages.dev/motoristas" target="_blank" rel="noopener"><span class="enl-i">🛵</span><span><b>App de motoristas</b><small>torronsgt.pages.dev/motoristas</small></span></a>
+          <a class="enl" href="https://torronsgt.pages.dev/trabaja" target="_blank" rel="noopener"><span class="enl-i">🤝</span><span><b>Trabaja con nosotros</b><small>torronsgt.pages.dev/trabaja</small></span></a>
+          <a class="enl" href="https://torronsgt.pages.dev/legal" target="_blank" rel="noopener"><span class="enl-i">📜</span><span><b>Términos y legal</b><small>torronsgt.pages.dev/legal</small></span></a>
+          <a class="enl" href="https://www.torronsguatemala.com/" target="_blank" rel="noopener"><span class="enl-i">🌐</span><span><b>torronsguatemala.com</b><small>torronsguatemala.com</small></span></a>
+          <a class="enl" href="https://www.instagram.com/torronsguatemala/" target="_blank" rel="noopener"><span class="enl-i">📸</span><span><b>Instagram @torronsguatemala</b><small>instagram.com/torronsguatemala</small></span></a>
+        </div></div>
+        <div class="card"><h3 style="margin-top:0">🧩 Otros proyectos</h3><div class="enl-grid">
+          <a class="enl" href="https://pidegt.pages.dev/" target="_blank" rel="noopener"><span class="enl-i">🛍️</span><span><b>PideGT</b><small>pidegt.pages.dev</small></span></a>
+          <a class="enl" href="https://entretorresgt.pages.dev/" target="_blank" rel="noopener"><span class="enl-i">🏢</span><span><b>Entre Torres</b><small>entretorresgt.pages.dev</small></span></a>
+          <a class="enl" href="https://pilaspues.pages.dev/" target="_blank" rel="noopener"><span class="enl-i">📣</span><span><b>PilasPues</b><small>pilaspues.pages.dev</small></span></a>
+          <a class="enl" href="https://alfredo-escobar.pages.dev/" target="_blank" rel="noopener"><span class="enl-i">🎤</span><span><b>Alfredo Escobar</b><small>alfredo-escobar.pages.dev</small></span></a>
+        </div></div>
+        <div class="card"><h3 style="margin-top:0">🛠️ Administradores</h3><div class="enl-grid">
+          <a class="enl" href="https://dash.cloudflare.com/ad7af7245e07f8847ef3fde86c6da2ae/workers-and-pages" target="_blank" rel="noopener"><span class="enl-i">☁️</span><span><b>Cloudflare · Workers y Pages</b><small>dash.cloudflare.com/ad7af7245e07f8847ef3fde86c6da2ae/workers-and-pages</small></span></a>
+          <a class="enl" href="https://console.firebase.google.com/" target="_blank" rel="noopener"><span class="enl-i">🔥</span><span><b>Firebase (base de datos)</b><small>console.firebase.google.com</small></span></a>
+          <a class="enl" href="https://www.paggo.com/" target="_blank" rel="noopener"><span class="enl-i">💳</span><span><b>Paggo</b><small>paggo.com</small></span></a>
+          <a class="enl" href="https://dcc.godaddy.com/control/portfolio" target="_blank" rel="noopener"><span class="enl-i">🌍</span><span><b>GoDaddy (dominio)</b><small>dcc.godaddy.com/control/portfolio</small></span></a>
+          <a class="enl" href="https://app.metricool.com/" target="_blank" rel="noopener"><span class="enl-i">📅</span><span><b>Metricool (redes)</b><small>app.metricool.com</small></span></a>
+          <a class="enl" href="https://github.com/jg1986mb-cyber" target="_blank" rel="noopener"><span class="enl-i">🐙</span><span><b>GitHub (código y respaldos)</b><small>github.com/jg1986mb-cyber</small></span></a>
+        </div></div>
+      </div>
       <div class="panel" id="panel-ajustes">
         <div class="card">
           <h3 style="margin-bottom:6px;">🕒 Horario de atención</h3>
