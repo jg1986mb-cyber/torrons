@@ -329,7 +329,7 @@
         <div class="kpis" id="kpis"></div>
         <div class="card" id="iva-card">
           <div class="toolbar" style="flex-wrap:wrap;gap:8px;">
-            <h3 style="margin:0">🧾 IVA y comisiones del mes</h3>
+            <h3 style="margin:0">🧾 Impuesto y comisiones del mes</h3>
             <input type="month" id="iva-mes" class="txt" style="width:auto;margin-left:auto" onchange="renderIva()">
           </div>
           <div id="iva-res"></div>
@@ -341,7 +341,7 @@
             </div>
             <p class="hint">Revisa tu porcentaje en la app o el contrato de Paggo. Se calcula sobre lo cobrado con tarjeta.</p>
           </details>
-          <p class="hint" style="margin-top:8px;">Estimado con los pedidos pagados del mes (sin cancelados). Precios con IVA incluido: IVA = monto × 12 / 112. No incluye el crédito fiscal de tus compras (ingredientes, gas, etc.): tu contador lo resta para la declaración final.</p>
+          <p class="hint" style="margin-top:8px;">Estimado con los pedidos pagados del mes (sin cancelados). Torrons es pequeño contribuyente: paga el 5% de lo cobrado (comida y envíos). Confirma el monto final con tu contador.</p>
         </div>
         <div class="card">
           <div class="toolbar">
@@ -620,7 +620,7 @@
         </div>
         <div class="card">
           <h3 style="margin-bottom:6px;">📏 Tarifa de envío por distancia</h3>
-          <p class="hint">El carrito calcula los km por calle desde Torrons hasta la ubicación del cliente. Tarifa = base + (km × precio por km), con un mínimo: es lo que gana el motorista (100%). Al cliente se le cobra la tarifa + 12% de IVA. Más lejos del máximo sale "fuera de cobertura".</p>
+          <p class="hint">El carrito calcula los km por calle desde Torrons hasta la ubicación del cliente. Tarifa = base + (km × precio por km), con un mínimo: es lo que gana el motorista (100%). El cliente paga exactamente la tarifa. Torrons paga el 5% de pequeño contribuyente. Más lejos del máximo sale "fuera de cobertura".</p>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <div><label>Base (Q)</label><input id="e-base" type="number" step="1" class="txt"></div>
             <div><label>Por km (Q)</label><input id="e-km" type="number" step="0.5" class="txt"></div>
@@ -1213,33 +1213,29 @@
         comida += Math.max(0, tarjeta - envT);
         if (env > 0) {
           if (o.metodo === 'delivery') envTarjeta += env; else envEfectivo += env;
-          if (String(c.ivaEnv || '') === '1') { ivaMotos += env - env / 1.12; baseMotos += env; } else viejos++;
         }
       });
-      const ivaComida = ivaDe(comida); ivaMotos = r2(ivaMotos);
+      const IMP = 0.05;  // pequeño contribuyente: 5% sobre lo cobrado
+      const envTot = r2(envTarjeta + envEfectivo);
+      const impComida = r2(comida * IMP), impMotos = r2(envTot * IMP), impTotal = r2(impComida + impMotos);
       const comision = r2(cobradoTarjeta * paggoCfg.pct / 100 + cobros * paggoCfg.fijo);
-      const ivaComision = ivaDe(comision);
-      const debito = r2(ivaComida + ivaMotos), aPagar = r2(debito - ivaComision);
       const fila = (a, b, fuerte) => `<tr${fuerte ? ' style="font-weight:800"' : ''}><td>${a}</td><td style="text-align:right;white-space:nowrap">${b}</td></tr>`;
       const nombreMes = new Date(y, m - 1, 1).toLocaleDateString('es-GT', { month: 'long', year: 'numeric' });
       el.innerHTML = `<div class="kpis" style="margin:10px 0">
-          <div class="kpi"><div class="k-label">🍔 IVA comida</div><div class="k-value">${q(ivaComida)}</div><div class="k-sub">ventas ${q(comida)}</div></div>
-          <div class="kpi"><div class="k-label">🛵 IVA motos (envíos)</div><div class="k-value">${q(ivaMotos)}</div><div class="k-sub">envíos con IVA ${q(baseMotos)}</div></div>
-          <div class="kpi" style="border:2px solid #e86a17"><div class="k-label">🧾 IVA total del mes</div><div class="k-value">${q(debito)}</div><div class="k-sub">${delMes.length} pedido${delMes.length === 1 ? '' : 's'} · ${nombreMes}</div></div>
+          <div class="kpi"><div class="k-label">🍔 Impuesto comida (5%)</div><div class="k-value">${q(impComida)}</div><div class="k-sub">ventas ${q(comida)}</div></div>
+          <div class="kpi"><div class="k-label">🛵 Impuesto motos (5%)</div><div class="k-value">${q(impMotos)}</div><div class="k-sub">envíos ${q(envTot)}</div></div>
+          <div class="kpi" style="border:2px solid #e86a17"><div class="k-label">🧾 Total a pagar del mes</div><div class="k-value">${q(impTotal)}</div><div class="k-sub">${delMes.length} pedido${delMes.length === 1 ? '' : 's'} · ${nombreMes}</div></div>
         </div>
         <div class="table-wrap"><table>
           ${fila('🍔 Ventas de comida (cobrado con tarjeta, sin envío)', q(comida))}
-          ${fila('&nbsp;&nbsp;IVA comida (débito)', q(ivaComida))}
-          ${fila('🛵 Envíos cobrados con tarjeta', q(envTarjeta))}
-          ${fila('🛵 Envíos cobrados en efectivo por el motorista', q(envEfectivo))}
-          ${fila('&nbsp;&nbsp;IVA motos (débito)', q(ivaMotos))}
-          ${fila('🧾 IVA débito total', q(debito), true)}
+          ${fila('&nbsp;&nbsp;Impuesto comida 5%', q(impComida))}
+          ${fila('🛵 Envíos cobrados', q(envTot))}
+          ${fila('&nbsp;&nbsp;Impuesto motos 5% (lo paga Torrons; el motorista recibe el 100%)', q(impMotos))}
+          ${fila('🧾 Total impuesto pequeño contribuyente', q(impTotal), true)}
           ${fila(`💳 Comisión Paggo estimada (${paggoCfg.pct || 0}%${paggoCfg.fijo ? ' + Q' + paggoCfg.fijo + ' c/u' : ''} sobre ${q(cobradoTarjeta)})`, q(comision))}
-          ${fila('&nbsp;&nbsp;IVA de la comisión (crédito, si Paggo te factura)', '− ' + q(ivaComision))}
-          ${fila('💰 IVA a pagar estimado (antes del crédito de tus compras)', q(aPagar), true)}
+          ${fila('💰 Impuesto + comisión del mes', q(r2(impTotal + comision)), true)}
         </table></div>
-        ${!paggoCfg.pct ? '<p class="hint" style="color:#c62828">⚠️ Configura el porcentaje de Paggo abajo para calcular la comisión.</p>' : ''}
-        ${viejos ? `<p class="hint">${viejos} envío(s) del mes son de antes del cambio y no llevan IVA (el motorista recibió el envío completo).</p>` : ''}`;
+        ${!paggoCfg.pct ? '<p class="hint" style="color:#c62828">⚠️ Configura el porcentaje de Paggo abajo para calcular la comisión.</p>' : ''}`;
     }
 
     // ---------- Ventas ----------
@@ -1632,7 +1628,7 @@
     }
     setInterval(vencerViajes, 30000);
     function envioDe(o) { const c = o.cliente || {}; const e = Number(c.envio); return e > 0 ? e : 30; }
-    // Pedidos marcados con ivaEnv: el envío que pagó el cliente incluye 12% de IVA; el motorista recibe el 100% de la tarifa (envío sin IVA)
+    // Solo los pedidos marcados ivaEnv='1' (28 nov – 5 dic) llevaban 12% encima; desde el 5 dic (ivaEnv='pc5') el motorista recibe el 100% del envío
     function conIvaEnvio(o) { return String((o.cliente || {}).ivaEnv || '') === '1'; }
     function motDe(o) { const e = envioDe(o); return conIvaEnvio(o) ? Math.round(e / 1.12 * 100) / 100 : e; }
     function ivaEnvioDe(o) { return Math.round((envioDe(o) - motDe(o)) * 100) / 100; }
@@ -2197,7 +2193,7 @@
       set('e-base', tarifa.base); set('e-km', tarifa.porKm); set('e-min', tarifa.minimo); set('e-max', tarifa.maxKm);
       const ej = k => Math.max(tarifa.minimo, Math.round(tarifa.base + tarifa.porKm * k));
       if (cotCirculo) cotCirculo.setRadius(tarifa.maxKm * 1000 / 1.35);
-      const p = document.getElementById('e-ejemplo'); const ci = k => (Math.round(ej(k) * 1.12 * 100) / 100).toFixed(2); if (p) p.textContent = `Motorista gana (cliente paga con IVA): 2 km → Q${ej(2)} (Q${ci(2)}) · 5 km → Q${ej(5)} (Q${ci(5)}) · 10 km → Q${ej(10)} (Q${ci(10)})`;
+      const p = document.getElementById('e-ejemplo'); if (p) p.textContent = `Cliente paga = motorista gana: 2 km → Q${ej(2)} · 5 km → Q${ej(5)} · 10 km → Q${ej(10)}`;
     }
     const PREP_ID = { '1': 4, '11': 14, '13': 12, '12': 11, '28': 10, '9': 8, '10': 6, combo_papas: 10, combo_cafe: 4 };
     const PREP_CAT = { churrasco: 10, hotdog: 6, otros: 8, papas: 10, bebidas: 4, turrones: 1 };
@@ -2290,14 +2286,14 @@
       } catch (e) {}
       if (km == null) km = Math.round(recta * 1.35 * 10) / 10;
       const tarifaMot = Math.max(tarifa.minimo, Math.round(tarifa.base + tarifa.porKm * km));
-      const monto = (Math.round(tarifaMot * 1.12 * 100) / 100).toFixed(2);
+      const monto = tarifaMot;
       const fuera = km > tarifa.maxKm;
       const link = `https://www.google.com/maps/dir/?api=1&origin=${COT_TORRONS[0]},${COT_TORRONS[1]}&destination=${lat.toFixed(6)},${lng.toFixed(6)}`;
       cotUlt = { lat, lng, km, min, monto, fuera, link };
       res.innerHTML = fuera
         ? `<div class="alerta-fraude" style="margin:0">🚫 <strong>${km} km por calle</strong>: fuera de cobertura (máximo ${tarifa.maxKm} km). Ofrece retiro en local.</div>`
         : `<div style="background:#e8f5e9;border:2px solid #2e7d32;border-radius:12px;padding:10px 12px;color:#1b5e20;">
-             <div style="font-size:1.6rem;font-weight:800;">Envío Q${monto} <small style="font-size:.8rem;font-weight:600">con IVA · motorista gana Q${tarifaMot}</small></div>
+             <div style="font-size:1.6rem;font-weight:800;">Envío Q${monto} <small style="font-size:.8rem;font-weight:600">· motorista gana el 100%</small></div>
              <div>📏 ${km} km por calle${min ? ' · 🕒 ~' + min + ' min en moto' : ''}${fuente !== 'ruta' ? ' (aproximado)' : ''} · línea recta ${recta.toFixed(1)} km</div>
              <div class="hint" style="margin-top:4px;">Q${tarifa.base} base + ${km} km × Q${tarifa.porKm}${monto === tarifa.minimo ? ' → se cobra el mínimo' : ''}</div>
            </div>`;
@@ -2309,7 +2305,7 @@
       if (!cotUlt) return;
       const t = cotUlt.fuera
         ? `Hola 👋 Tu ubicación está a ${cotUlt.km} km de Café Torrons y queda fuera de nuestra zona de envío. Puedes pasar a recoger tu pedido a 1a av. A 1-00, zona 2. ¡Te esperamos!`
-        : `Hola 👋 El envío a tu ubicación (${cotUlt.km} km) cuesta *Q${cotUlt.monto}* (incluye IVA).${cotUlt.min ? ' Llega en unos ' + cotUlt.min + ' min después de que sale de Torrons.' : ''} Pide en torronsguatemala.com 🛵`;
+        : `Hola 👋 El envío a tu ubicación (${cotUlt.km} km) cuesta *Q${cotUlt.monto}*.${cotUlt.min ? ' Llega en unos ' + cotUlt.min + ' min después de que sale de Torrons.' : ''} Pide en torronsguatemala.com 🛵`;
       const ok = () => toast('📋 Copiado');
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok).catch(() => copiarRespaldo(t, ok)); else copiarRespaldo(t, ok);
     }

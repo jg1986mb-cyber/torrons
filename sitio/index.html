@@ -1956,12 +1956,13 @@
     setTimeout(() => db.ref('config/envio').on('value', s => { const v = s.val() || {}; ENVIO = { base: Number(v.base) || 15, porKm: Number(v.porKm) || 4, minimo: Number(v.minimo) || 20, maxKm: Number(v.maxKm) || 12 }; if (envioCalc) aplicarTarifa(); }), 0);
     let envioCalc = null; // { lat, lng, km, min, tarifa, monto, fuera }
     // El envío lo factura Torrons: al cliente se le suma el 12% de IVA y el motorista recibe el 100% de la tarifa
-    function conIvaEnvio(t) { return Math.round(t * 1.12 * 100) / 100; }
+    // Torrons es pequeño contribuyente (5%, lo absorbe Torrons): el cliente paga la tarifa y el motorista recibe el 100%
+    function conIvaEnvio(t) { return t; }
     try { const g = JSON.parse(localStorage.getItem('torrons_ubicacion') || 'null'); if (g && g.lat) envioCalc = g; } catch (e) {}
     function aplicarTarifa() {
       if (!envioCalc) return;
       envioCalc.tarifa = Math.max(ENVIO.minimo, Math.round(ENVIO.base + ENVIO.porKm * envioCalc.km)); // lo que gana el motorista
-      envioCalc.monto = conIvaEnvio(envioCalc.tarifa); // lo que paga el cliente (tarifa + 12% IVA)
+      envioCalc.monto = conIvaEnvio(envioCalc.tarifa); // lo que paga el cliente = lo que gana el motorista
       envioCalc.fuera = envioCalc.km > ENVIO.maxKm;
       try { localStorage.setItem('torrons_ubicacion', JSON.stringify(envioCalc)); } catch (e) {}
       mostrarInfoEnvio(); updateCartUI(); renderResumenCheckout();
@@ -1984,7 +1985,7 @@
       if (!envioCalc) { info.className = 'ubic-info'; info.textContent = 'Aún no has marcado tu ubicación.'; return; }
       if (envioCalc.fuera) { info.className = 'ubic-info mal'; info.innerHTML = `🚫 Estás a ${envioCalc.km} km: fuera de nuestra cobertura (máx. ${ENVIO.maxKm} km). Puedes elegir <a href="#" onclick="switchToPickup();return false;">Retiro en local</a>.`; return; }
       info.className = 'ubic-info ok';
-      info.innerHTML = `📏 ${envioCalc.km} km${envioCalc.min ? ' · ~' + envioCalc.min + ' min' : ''} · Envío <strong>Q ${envioCalc.monto.toFixed(2)}</strong> <small>(incluye IVA)</small>${deliveryMethod === 'cash' ? ' · en efectivo al motorista' : ''}`;
+      info.innerHTML = `📏 ${envioCalc.km} km${envioCalc.min ? ' · ~' + envioCalc.min + ' min' : ''} · Envío <strong>Q ${envioCalc.monto.toFixed(2)}</strong>${deliveryMethod === 'cash' ? ' · en efectivo al motorista' : ''}`;
     }
     let mapaUbic = null, pinUbic = null;
     function cargarLeaflet() {
@@ -2775,14 +2776,14 @@
       if (cupon && getCartDescuento() > 0) m += `🎟️ Cupón ${cupon.code} (−${cupon.pct}%): −Q ${getCartDescuento().toFixed(2)}${NL}`;
       (window.cuLineas ? cuLineas() : []).forEach(l => { m += `${l.t}: −Q ${l.v.toFixed(2)}${NL}`; });
       if (deliveryMethod === 'delivery') {
-        m += `Envío (${envioCalc.km} km, incluye IVA): Q ${getDeliveryFee().toFixed(2)}${NL}`;
+        m += `Envío (${envioCalc.km} km): Q ${getDeliveryFee().toFixed(2)}${NL}`;
         m += `*TOTAL: Q ${getCartTotal().toFixed(2)}*${NL}${NL}`;
         m += `💳 Pago con tarjeta (link de Paggo)${NL}`;
       } else if (isPickup) {
         m += `*TOTAL: Q ${getCartTotal().toFixed(2)}*${NL}${NL}`;
         m += `💳 Pago con tarjeta (link de Paggo)${NL}`;
       } else {
-        m += `Envío (${envioCalc.km} km, incluye IVA): Q ${envioCalc.monto.toFixed(2)} en efectivo al motorista${NL}`;
+        m += `Envío (${envioCalc.km} km): Q ${envioCalc.monto.toFixed(2)} en efectivo al motorista${NL}`;
         m += `*TOTAL PRODUCTOS: Q ${getCartTotal().toFixed(2)}* (+ envío)${NL}${NL}`;
         m += `💳 Pago con tarjeta (link de Paggo)${NL}`;
         m += `🛵 Envío: se paga en efectivo al motorista${NL}`;
@@ -2799,7 +2800,7 @@
         if (!rv.ok) { showToast('🎁 ' + (rv.error || 'No se pudo usar tu premio o puntos')); updateCartUI(); renderResumenCheckout(); return; }
       }
       const pedidoKey = registrarPedido({ nombre: name, tel: phone, email: email.trim(), calle: isPickup ? '' : a.calle, colonia: isPickup ? '' : a.colonia, zona: isPickup ? '' : a.zona, maps: isPickup ? '' : maps,
-        lat: isPickup ? '' : envioCalc.lat, lng: isPickup ? '' : envioCalc.lng, km: isPickup ? '' : envioCalc.km, envio: isPickup ? '' : envioCalc.monto, ivaEnv: isPickup ? '' : '1' }, llaveNueva);
+        lat: isPickup ? '' : envioCalc.lat, lng: isPickup ? '' : envioCalc.lng, km: isPickup ? '' : envioCalc.km, envio: isPickup ? '' : envioCalc.monto, ivaEnv: isPickup ? '' : 'pc5' }, llaveNueva);
 
       if (!pagoEnLinea() || !pedidoKey) {
         if (pedidoKey) {
@@ -3773,7 +3774,7 @@
       const monto = conIvaEnvio(Math.max(ENVIO.minimo, Math.round(ENVIO.base + ENVIO.porKm * km)));
       gcCalc = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, km, min };
       if (km > ENVIO.maxKm) { res.className = 'gc-res mal'; res.innerHTML = '🚫 Esa ubicación está fuera de nuestra zona de envío.<br>Puedes pedir con 🏪 Retiro en local.'; return; }
-      res.className = 'gc-res ok'; res.innerHTML = `<small>🛵 Tu envío sale aproximadamente</small><b>Q ${monto.toFixed(2)}</b><small>incluye IVA</small>`;
+      res.className = 'gc-res ok'; res.innerHTML = `<small>🛵 Tu envío sale aproximadamente</small><b>Q ${monto.toFixed(2)}</b>`;
       usar.style.display = '';
     }
     window.gcBuscar = async function () {
