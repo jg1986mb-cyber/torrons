@@ -341,7 +341,7 @@
             </div>
             <p class="hint">Revisa tu porcentaje en la app o el contrato de Paggo. Se calcula sobre lo cobrado con tarjeta.</p>
           </details>
-          <p class="hint" style="margin-top:8px;">Estimado con los pedidos pagados del mes (sin cancelados). Torrons es pequeño contribuyente: paga el 5% de lo cobrado (comida y envíos). Confirma el monto final con tu contador.</p>
+          <p class="hint" style="margin-top:8px;">Estimado con los pedidos pagados del mes (sin cancelados). Torrons es pequeño contribuyente: paga el 5% de la comida. Los envíos se le pagan completos al motorista (PideGT) y él ve cómo facturar. Confirma con tu contador.</p>
         </div>
         <div class="card">
           <div class="toolbar">
@@ -620,7 +620,7 @@
         </div>
         <div class="card">
           <h3 style="margin-bottom:6px;">📏 Tarifa de envío por distancia</h3>
-          <p class="hint">El carrito calcula los km por calle desde Torrons hasta la ubicación del cliente. Tarifa = base + (km × precio por km), con un mínimo: es lo que gana el motorista (100%). El cliente paga exactamente la tarifa. Torrons paga el 5% de pequeño contribuyente. Más lejos del máximo sale "fuera de cobertura".</p>
+          <p class="hint">El carrito calcula los km por calle desde Torrons hasta la ubicación del cliente. Tarifa = base + (km × precio por km), con un mínimo: es lo que gana el motorista (100%). El cliente paga exactamente la tarifa y Torrons se la paga completa al motorista en efectivo (el servicio de motoristas lo da PideGT). Más lejos del máximo sale "fuera de cobertura".</p>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <div><label>Base (Q)</label><input id="e-base" type="number" step="1" class="txt"></div>
             <div><label>Por km (Q)</label><input id="e-km" type="number" step="0.5" class="txt"></div>
@@ -1217,20 +1217,19 @@
       });
       const IMP = 0.05;  // pequeño contribuyente: 5% sobre lo cobrado
       const envTot = r2(envTarjeta + envEfectivo);
-      const impComida = r2(comida * IMP), impMotos = r2(envTot * IMP), impTotal = r2(impComida + impMotos);
+      const impComida = r2(comida * IMP), impTotal = impComida;  // los envíos se pasan completos al motorista (PideGT); no llevan %
       const comision = r2(cobradoTarjeta * paggoCfg.pct / 100 + cobros * paggoCfg.fijo);
       const fila = (a, b, fuerte) => `<tr${fuerte ? ' style="font-weight:800"' : ''}><td>${a}</td><td style="text-align:right;white-space:nowrap">${b}</td></tr>`;
       const nombreMes = new Date(y, m - 1, 1).toLocaleDateString('es-GT', { month: 'long', year: 'numeric' });
       el.innerHTML = `<div class="kpis" style="margin:10px 0">
           <div class="kpi"><div class="k-label">🍔 Impuesto comida (5%)</div><div class="k-value">${q(impComida)}</div><div class="k-sub">ventas ${q(comida)}</div></div>
-          <div class="kpi"><div class="k-label">🛵 Impuesto motos (5%)</div><div class="k-value">${q(impMotos)}</div><div class="k-sub">envíos ${q(envTot)}</div></div>
+          <div class="kpi"><div class="k-label">🛵 Envíos (pasan al motorista)</div><div class="k-value">${q(envTot)}</div><div class="k-sub">sin % · se pagan en efectivo</div></div>
           <div class="kpi" style="border:2px solid #e86a17"><div class="k-label">🧾 Total a pagar del mes</div><div class="k-value">${q(impTotal)}</div><div class="k-sub">${delMes.length} pedido${delMes.length === 1 ? '' : 's'} · ${nombreMes}</div></div>
         </div>
         <div class="table-wrap"><table>
           ${fila('🍔 Ventas de comida (cobrado con tarjeta, sin envío)', q(comida))}
           ${fila('&nbsp;&nbsp;Impuesto comida 5%', q(impComida))}
-          ${fila('🛵 Envíos cobrados', q(envTot))}
-          ${fila('&nbsp;&nbsp;Impuesto motos 5% (lo paga Torrons; el motorista recibe el 100%)', q(impMotos))}
+          ${fila('🛵 Envíos cobrados (se le pagan completos al motorista en efectivo)', q(envTot))}
           ${fila('🧾 Total impuesto pequeño contribuyente', q(impTotal), true)}
           ${fila(`💳 Comisión Paggo estimada (${paggoCfg.pct || 0}%${paggoCfg.fijo ? ' + Q' + paggoCfg.fijo + ' c/u' : ''} sobre ${q(cobradoTarjeta)})`, q(comision))}
           ${fila('💰 Impuesto + comisión del mes', q(r2(impTotal + comision)), true)}
