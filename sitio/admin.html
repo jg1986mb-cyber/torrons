@@ -575,6 +575,7 @@
 
       <!-- Motoristas -->
       <div class="panel" id="panel-motoristas">
+        <div class="card" style="border:2px solid #e86a17;background:#fff4ea"><b>🛵 Motoristas en línea desactivados para Torrons.</b> Por ahora los envíos se piden en inDrive/Uber con el botón <b>📋 Copiar datos</b> de cada pedido. El carrito sigue cobrando el envío por distancia con la tarifa de abajo.</div>
         <div class="card">
           <h3 style="margin-bottom:6px;">🗺️ Viajes en curso</h3>
           <div id="mapa-motos" style="height:320px;border-radius:12px;border:1px solid #eee;"></div>
@@ -751,7 +752,10 @@
       listen(db.ref('motoristas'), s => { motoristas = s.val() || {}; renderMotoristas(); });
       listen(db.ref('solicitudes').orderByChild('ts').limitToLast(100), s => { solicitudes = s.val() || {}; renderSolicitudes(); });
       listen(db.ref('entregas').orderByChild('creado').limitToLast(400), s => { entregas = s.val() || {}; renderMotoristas(); renderViajes(); renderOrders(); vencerViajes(); });
-      listen(db.ref('config/motoristas'), s => { cfgMoto = Object.assign({ modo: 'imprimir', llegadaMin: 10 }, s.val() || {}); cargarTiempos(); });
+      listen(db.ref('config/motoristas'), s => { cfgMoto = Object.assign({ modo: 'imprimir', llegadaMin: 10 }, s.val() || {});
+        // Motoristas en línea desactivados para Torrons (por ahora se usa inDrive): fuerza modo manual para que no se pida motorista automático
+        if (!MOTORISTAS_ONLINE && cfgMoto.modo !== 'manual') db.ref('config/motoristas/modo').set('manual').catch(() => {});
+        cargarTiempos(); });
       listen(db.ref('config/prep'), s => { prepCfg = s.val() || {}; cargarTiempos(); });
       listen(db.ref('config/paggo'), s => { const v = s.val() || {}; paggoCfg = { pct: Number(v.pct) || 0, fijo: Number(v.fijo) || 0 }; const a = document.getElementById('pg-pct'), b = document.getElementById('pg-fijo'); if (a && document.activeElement !== a) a.value = paggoCfg.pct || ''; if (b && document.activeElement !== b) b.value = paggoCfg.fijo || ''; renderIva(); });
       listen(db.ref('config/envio'), s => { const v = s.val() || {}; tarifa = { base: Number(v.base) || 15, porKm: Number(v.porKm) || 4, minimo: Number(v.minimo) || 20, maxKm: Number(v.maxKm) || 12 }; cargarTarifa(); });
@@ -1486,7 +1490,7 @@
               ${c.tel ? `<button class="btn small" style="background:#f57f17" onclick="cupDesdeComanda('${o.key}')">🎁 ${cuponDePedido(o.key) ? 'Cupón ✓' : 'Regalar cupón'}</button>` : ''}
               <button class="btn small" onclick="printComanda('${o.key}')">🖨️ ${o.impreso ? 'Reimprimir' : 'Imprimir'}</button>
               ${et === 'preparando' || (et === 'recibido' && o.impreso) ? `<button class="btn small ok" onclick="marcarListo('${o.key}')">✅ Listo</button>` : ''}
-              ${o.metodo !== 'pickup' && !viajeVivo(o.key) && (et === 'preparando' || et === 'listo' || (et === 'recibido' && o.impreso)) ? `<button class="btn small" style="background:#6a1b9a" onclick="pedirMotorista('${o.key}')">🛵 ${entregas[o.key] ? 'Pedir motorista otra vez' : 'Pedir motorista'}</button>` : ''}
+              ${MOTORISTAS_ONLINE && o.metodo !== 'pickup' && !viajeVivo(o.key) && (et === 'preparando' || et === 'listo' || (et === 'recibido' && o.impreso)) ? `<button class="btn small" style="background:#6a1b9a" onclick="pedirMotorista('${o.key}')">🛵 ${entregas[o.key] ? 'Pedir motorista otra vez' : 'Pedir motorista'}</button>` : ''}
               ${et === 'listo' && o.metodo !== 'pickup' && !entregas[o.key] ? `<button class="btn small" style="background:#1565c0" onclick="marcarEnCamino('${o.key}')">🛵 En camino</button>` : ''}
               <select class="${estado}" onchange="setOrderState('${o.key}', this.value)">
                 <option value="pendiente" ${estado === 'pendiente' ? 'selected' : ''}>Pendiente</option>
@@ -1599,7 +1603,7 @@
     function marcarListo(key) {
       setSeguimiento(key, { etapa: 'listo' });
       const o0 = orders.find(x => x.key === key);
-      if (o0 && o0.metodo !== 'pickup' && !entregas[key]) pedirMotorista(key, true);
+      if (MOTORISTAS_ONLINE && o0 && o0.metodo !== 'pickup' && !entregas[key]) pedirMotorista(key, true);
       db.ref('pedidos/' + key + '/estado').set('confirmado').catch(permError);
       toast('✅ Pedido marcado como listo · el cliente ya lo ve');
     }
@@ -1636,7 +1640,10 @@
       const min = e.estado === 'disponible' ? Math.max(0, VENCE_VIAJE_MIN - Math.floor((Date.now() - (Number(e.creado) || 0)) / 60000)) : null;
       return `<span class="etapa" style="background:#f3e5f5;color:#6a1b9a">${EST_ENT[e.estado] || e.estado}${min != null ? ' · se quita en ' + min + ' min' : ''}${e.motoristaNombre ? ' · ' + esc(e.motoristaNombre) : ''}</span>${['disponible', 'asignado', 'recogido'].includes(e.estado) ? ` <button class="btn small ghost" style="padding:2px 8px" onclick="quitarViaje('${o.key}')" title="Quitar viaje">🗑️</button>` : ''}`;
     }
+    // Interruptor: false = Torrons no pide motoristas en línea (se usa inDrive/Uber con 'Copiar datos'); el cobro por distancia sigue en el carrito
+    const MOTORISTAS_ONLINE = false;
     async function pedirMotorista(key, silencioso) {
+      if (!MOTORISTAS_ONLINE) return toast('Motoristas en línea desactivados: usa 📋 Copiar datos para inDrive / Uber');
       const o = orders.find(x => x.key === key); if (!o || viajeVivo(key)) return;
       const c = o.cliente || {};
       const env = envioDe(o);
