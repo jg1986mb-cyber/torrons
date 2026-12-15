@@ -1812,9 +1812,9 @@
           <button class="btn" onclick="clTiro('${uid}','compra')">🎁 Dar 1 tiro por compra</button>
           <button class="btn" onclick="clTiro('${uid}','diario')">🎰 Devolver tiro de hoy</button>
         </div>
-        <h3 style="margin:14px 0 6px">🎁 Premios</h3>
+        <h3 style="margin:14px 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">🎁 Premios ${premios.filter(p => clPremioBorrable(p, ahora)).length ? `<button class="btn" style="padding:4px 10px;font-size:.78rem;background:#eee;color:#555" onclick="clBorrarPremio('${uid}',null)">🗑️ Borrar vencidos y usados (${premios.filter(p => clPremioBorrable(p, ahora)).length})</button>` : ''}</h3>
         ${premios.length ? premios.map(p => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f0f0f0"><div>${clEsc(p.emoji)} <b>${clEsc(p.txt)}</b> <small style="color:#888">(${p.origen === 'compra' ? 'tiro por compra' : 'tiro diario'})</small><br><small style="color:#777">Emitido ${clF(p.emitido, true)} · Vence ${clF(p.vence, true)}${p.usado ? ' · pedido #' + clEsc(String(p.usado.pedido || '').slice(-5).toUpperCase()) : ''}${p.reactivado ? ' · reactivado ' + clF(p.reactivado.t) : ''}</small></div>
-          <div style="text-align:right;white-space:nowrap"><small>${est(p)}</small>${est(p).indexOf('Disponible') < 0 ? `<br><button class="btn" style="padding:4px 10px;font-size:.78rem" onclick="clReact('${uid}','${p.k}')">♻️ Reactivar 7 días</button>` : ''}</div></div>`).join('') : '<p class="hint">Sin premios todavía.</p>'}
+          <div style="text-align:right;white-space:nowrap"><small>${est(p)}</small>${est(p).indexOf('Disponible') < 0 ? `<br><button class="btn" style="padding:4px 10px;font-size:.78rem" onclick="clReact('${uid}','${p.k}')">♻️ Reactivar 7 días</button>` : ''}${clPremioBorrable(p, ahora) ? `<br><button class="btn" style="padding:4px 10px;font-size:.78rem;margin-top:4px;background:#eee;color:#555" onclick="clBorrarPremio('${uid}','${p.k}')">🗑️ Borrar</button>` : ''}</div></div>`).join('') : '<p class="hint">Sin premios todavía.</p>'}
         <h3 style="margin:14px 0 6px">🛍️ Compras</h3>
         ${compras.length ? compras.map(o => `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #f0f0f0"><div><b>#${clEsc(o.codigo)}</b> · ${clF(o.t, true)}<br><small style="color:#777">${clEsc(o.items || '')} · ${clEsc(o.estado || '')}</small></div><div style="text-align:right"><b>${clQ(o.total)}</b><br><small style="color:#1e7a33">${o.puntos ? '+' + clQ(o.puntos) + ' pts' : ''}</small></div></div>`).join('') : '<p class="hint">Sin compras con la cuenta.</p>'}
         <h3 style="margin:14px 0 6px">⭐ Movimientos de puntos</h3>
@@ -1865,6 +1865,22 @@
     async function clTiro(uid, tipo) {
       if (!confirm(tipo === 'diario' ? '¿Devolverle el tiro diario de hoy?' : '¿Darle 1 tiro por compra?')) return;
       if (await clAccion(uid, 'dar-tiro', { tipo })) { toast('🎰 Listo'); clCargar(true); }
+    }
+    // Premios vencidos (sin apartar) o usados hace más de 3 días
+    function clPremioBorrable(p, ahora) {
+      if (!p) return false;
+      if (p.usado) return (Number(p.usado.t) || 0) < ahora - 3 * 86400000;
+      return Number(p.vence) < ahora && !(p.reservado && p.reservado.t > ahora - 20 * 60000);
+    }
+    async function clBorrarPremio(uid, k) {
+      const c = clientes[uid] || {}, ahora = Date.now();
+      const ks = k ? [k] : Object.keys(c.premios || {}).filter(x => clPremioBorrable(c.premios[x], ahora));
+      if (!ks.length || !ks.every(x => clPremioBorrable((c.premios || {})[x], ahora))) return toast('Solo se borran premios vencidos o ya usados');
+      const nom = k ? '"' + ((c.premios[k] || {}).txt || 'premio') + '"' : ks.length + ' premio(s) vencidos/usados';
+      if (!dobleConfirmar('¿Borrar ' + nom + ' de ' + (c.nombre || 'este cliente') + '?')) return;
+      const upd = {}; ks.forEach(x => { upd[x] = null; });
+      try { await db.ref('clientes/' + uid + '/premios').update(upd); ks.forEach(x => { delete c.premios[x]; }); clVer(uid); toast('🗑️ ' + ks.length + ' premio(s) borrado(s)'); }
+      catch (e) { toast('No se pudo borrar: ' + e.message); }
     }
     async function clReact(uid, k) {
       const motivo = prompt('Motivo de la reactivación:', 'El cliente tuvo un problema para usarlo'); if (motivo == null) return;
@@ -2570,7 +2586,7 @@
       const all = codes.map(k => ({ code: k, c: cupones[k], i: cuponesInfo[k] || {}, est: cupEstado(cupones[k]) }))
         .sort((a, b) => (Number(b.c.emitido) || 0) - (Number(a.c.emitido) || 0));
       const n = e => all.filter(x => x.est === e).length;
-      document.getElementById('cup-kpis').innerHTML = `<span class="k-vig">🟢 Vigentes: ${n('vigente')}</span><span class="k-uso">🔴 Usados: ${n('usado')}</span><span class="k-ven">⚪ Vencidos: ${n('vencido')}</span>`;
+      document.getElementById('cup-kpis').innerHTML = `<span class="k-vig">🟢 Vigentes: ${n('vigente')}</span><span class="k-uso">🔴 Usados: ${n('usado')}</span><span class="k-ven">⚪ Vencidos: ${n('vencido')}</span>${n('vencido') ? ` <button class="btn small ghost" onclick="cupBorrarVencido(null)">🗑️ Borrar los ${n('vencido')} vencidos</button>` : ''}`;
       const qy = (document.getElementById('cup-buscar').value || '').toLowerCase().trim();
       const qd = qy.replace(/\D/g, '');
       const ocultar = document.getElementById('cup-ocultar').checked;
@@ -2589,9 +2605,18 @@
             <button class="btn small ghost" onclick="cupCopiarMsg('${code}')">📋 Mensaje</button>
             ${i.tel && est === 'vigente' ? `<a class="btn small wa" href="${cupWaLink(code)}" target="_blank" rel="noopener">📲 WhatsApp</a>` : ''}
             ${est === 'vigente' ? `<button class="btn small ghost" onclick="cupAnular('${code}')">🗑️</button>` : ''}
+            ${est === 'vencido' ? `<button class="btn small ghost" title="Borrar cupón vencido" onclick="cupBorrarVencido('${code}')">🗑️ Borrar</button>` : ''}
           </div>
         </div>`;
       }).join('');
+    }
+    async function cupBorrarVencido(code) {
+      const codes = code ? [code] : Object.keys(cupones).filter(k => cupEstado(cupones[k]) === 'vencido');
+      if (!codes.length || !codes.every(k => cupones[k] && cupEstado(cupones[k]) === 'vencido')) return toast('Solo se borran cupones vencidos');
+      if (!dobleConfirmar(code ? '¿Borrar el cupón vencido ' + code + '?' : '¿Borrar los ' + codes.length + ' cupones vencidos?')) return;
+      const upd = {}; codes.forEach(k => { upd['cupones/' + k] = null; upd['cuponesInfo/' + k] = null; });
+      try { await db.ref().update(upd); codes.forEach(k => { delete cupones[k]; delete cuponesInfo[k]; }); renderCupones(); toast('🗑️ ' + codes.length + ' cupón(es) vencido(s) borrado(s)'); }
+      catch (e) { toast('No se pudo borrar: ' + e.message); }
     }
     async function cupAnular(code) {
       if (!dobleConfirmar('¿Anular el cupón ' + code + '? El cliente ya no podrá usarlo.')) return;

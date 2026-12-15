@@ -157,6 +157,7 @@
   .pr .tx small{display:block;color:#777;font-size:.75rem;line-height:1.45}
   .pr .est{font-size:.72rem;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
   .pr .est.ok{background:#e8f6ea;color:#1e7a33}.pr .est.no{background:#f1f1f1;color:#888}.pr .est.res{background:#fff3d6;color:#8a5a00}
+  .pr button.pr-del,.pr-del{background:#f1f1f1!important;color:#555!important;border:none;border-radius:999px;padding:7px 12px;font-weight:700;font-family:inherit;font-size:.78rem;cursor:pointer}
   .pr button{border:none;border-radius:999px;padding:8px 12px;background:#c41e3a;color:#fff;font-weight:700;font-family:inherit;font-size:.78rem;cursor:pointer;white-space:nowrap}
   .pr.off{opacity:.55}
   .pr-vacio{background:#faf6f1;border-radius:14px;padding:16px;text-align:center;color:#777;font-size:.9rem}
@@ -628,15 +629,34 @@
     if (p.tipo === 'producto') cond.push('agrégalo a tu carrito');
     return cond.join(' · ');
   }
+  // Vencidos (sin apartar) o usados hace más de 3 días: el cliente los puede borrar de su lista
+  function borrablePremio(p, ahora) {
+    if (!p) return false;
+    if (p.usado) return (Number(p.usado.t) || 0) < ahora - 3 * 86400000;
+    return p.estado === 'vencido';
+  }
+  window.cuBorrarPremio = async function (key) {
+    var todos = !key;
+    var p = todos ? null : premiosDe(CU.d).find(function (x) { return x.key === key; });
+    var nom = p ? '"' + p.txt + '"' : 'todos tus premios vencidos y usados';
+    if (!confirm('¿Borrar ' + nom + ' de tu lista?')) return;
+    if (!confirm('¿Seguro? Esto no se puede deshacer.')) return;
+    var r = await llamar('borrar-premio', todos ? { todos: true } : { key: key }, true).catch(function () { return { ok: false, error: 'Sin conexión. Intenta de nuevo.' }; });
+    if (!r.ok) return toast('❌ ' + (r.error || 'No se pudo borrar'));
+    if (premioSel && (todos || premioSel === key)) { premioSel = null; guardarCanje(); }
+    toast(r.borrados > 1 ? '🗑️ Se borraron ' + r.borrados + ' premios' : '🗑️ Premio borrado');
+  };
   function pintarPremios() {
     var l = $('pr-lista'); if (!l) return;
     var ps = premiosDe(CU.d), ahora = Date.now();
     var jug = Object.values((CU.d && CU.d.jugadas) || {}).filter(function (j) { return j && /^pts/.test(j.premio) && j.t > ahora - 30 * 86400000; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 5);
     var visibles = ps.filter(function (p) { return p.estado === 'ok' || p.estado === 'apartado' || (p.usado ? p.usado.t : p.vence) > ahora - 30 * 86400000; }).slice(0, 25);
     if (!visibles.length && !jug.length) { l.innerHTML = '<div class="pr-vacio">Aquí verás los premios que ganes en la máquina 🎰<br><small>Cada premio dura 7 días.</small></div>'; return; }
-    l.innerHTML = visibles.map(function (p) {
+    var nBorr = ps.filter(function (p) { return borrablePremio(p, ahora); }).length;
+    l.innerHTML = (nBorr > 1 ? '<div style="text-align:right"><button class="pr-del" onclick="cuBorrarPremio(null)">🗑️ Borrar vencidos y usados (' + nBorr + ')</button></div>' : '') + visibles.map(function (p) {
       var est = p.estado === 'ok' ? '<span class="est ok">Disponible</span>' : p.estado === 'apartado' ? '<span class="est res">Apartado</span>' : p.estado === 'usado' ? '<span class="est no">✅ Usado</span>' : '<span class="est no">⌛ Vencido</span>';
       var btn = p.estado === 'ok' ? '<button onclick="cuUsarPremio(\'' + p.key + '\')">' + (premioSel === p.key ? '✓ Elegido' : 'Usar') + '</button>' : '';
+      if (borrablePremio(p, ahora)) btn = '<button class="pr-del" title="Borrar de mi lista" onclick="cuBorrarPremio(\'' + p.key + '\')">🗑️ Borrar</button>';
       return '<div class="pr' + (p.estado === 'ok' || p.estado === 'apartado' ? '' : ' off') + '"><div class="em">' + esc(p.emoji) + '</div><div class="tx"><b>' + esc(p.txt) + '</b>' +
         '<small>Emitido: ' + fecha(p.emitido, true) + '<br>Vence: ' + fecha(p.vence, true) + '</small>' + (textoPremio(p) && p.estado === 'ok' ? '<small>' + esc(textoPremio(p)) + '</small>' : '') + '</div>' +
         '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">' + est + btn + '</div></div>';

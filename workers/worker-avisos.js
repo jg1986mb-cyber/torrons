@@ -780,6 +780,22 @@ async function cuentaAdmin(req, env) {
   return { ok: false, error: 'Acción no válida' };
 }
 
+// El cliente borra de su lista los premios vencidos o ya usados (los usados, 3 días después de usarse)
+async function cuentaBorrarPremio(req, env, u) {
+  const b = await req.json().catch(() => ({}));
+  const uid = u.localId;
+  const premios = (await leer(env, `clientes/${uid}/premios`)) || {};
+  const ahora = Date.now();
+  const borrable = p => !!p && (p.usado ? (Number(p.usado.t) || 0) < ahora - 3 * DIA
+    : (Number(p.vence) < ahora && !(p.reservado && p.reservado.t > ahora - 20 * 60000)));
+  const keys = b.todos ? Object.keys(premios).filter(k => borrable(premios[k]))
+    : [String(b.key || '')].filter(k => /^[A-Za-z0-9_-]{1,60}$/.test(k) && borrable(premios[k]));
+  if (!keys.length) return { ok: false, error: b.todos ? 'No tienes premios vencidos para borrar' : 'Solo se pueden borrar premios vencidos o ya usados' };
+  const upd = {}; keys.forEach(k => { upd[k] = null; });
+  await escribir(env, `clientes/${uid}/premios`, upd, 'PATCH');
+  return { ok: true, borrados: keys.length };
+}
+
 async function rutaCuenta(req, env, ruta) {
   if (ruta === 'registro') return cuentaRegistro(req, env);
   if (ruta === 'entrar') return cuentaEntrar(req, env);
@@ -790,6 +806,7 @@ async function rutaCuenta(req, env, ruta) {
   if (ruta === 'jugar') return cuentaJugar(req, env, u);
   if (ruta === 'reservar') return cuentaReservar(req, env, u);
   if (ruta === 'cambiar-tel') return cuentaCambiarTel(req, env, u);
+  if (ruta === 'borrar-premio') return cuentaBorrarPremio(req, env, u);
   return { ok: false, error: 'Ruta no válida' };
 }
 
