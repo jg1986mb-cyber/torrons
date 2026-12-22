@@ -667,7 +667,7 @@
 
     const CATEGORIES = {
       churrasco: 'Churrascos', hotdog: 'Hot-Dogs', papas: 'Papas fritas',
-      bebidas: 'Bebidas', turrones: 'Turrones', otros: 'Otros'
+      bebidas: 'Bebidas', otros: 'Otros', cafe: '🛍️ La tiendita · Café', turrones: '🛍️ La tiendita · Turrones'
     };
     // Catálogo editable: productos (clave = id) + Crea tu Torrons (clave = c_<key>)
     const CATALOG = [];
@@ -2218,7 +2218,7 @@
       const p = document.getElementById('e-ejemplo'); if (p) p.textContent = `Cliente paga = motorista gana: 2 km → Q${ej(2)} · 5 km → Q${ej(5)} · 10 km → Q${ej(10)}`;
     }
     const PREP_ID = { '1': 4, '11': 14, '13': 12, '12': 11, '28': 10, '9': 8, '10': 6, combo_papas: 10, combo_cafe: 4 };
-    const PREP_CAT = { churrasco: 10, hotdog: 6, otros: 8, papas: 10, bebidas: 4, turrones: 1 };
+    const PREP_CAT = { churrasco: 10, hotdog: 6, otros: 8, papas: 10, bebidas: 4, turrones: 1, cafe: 1 };
     function prepDe(p) { const v = prepCfg[String(p.id)]; return v != null ? Number(v) : (PREP_ID[String(p.id)] || PREP_CAT[p.category] || 8); }
     function cargarTiempos() {
       const m = document.getElementById('mt-modo'); if (!m) return;

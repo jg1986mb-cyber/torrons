@@ -304,6 +304,8 @@
     }
 
     /* Categories */
+    .cat-tiendita { text-decoration: none; display: inline-flex; align-items: center; background: linear-gradient(135deg, #E8742A, #B5401B) !important; color: #fff !important; border-color: transparent !important; }
+    header nav a.nav-tiendita { background: linear-gradient(135deg, #E8742A, #B5401B); color: #fff; }
     .categories {
       display: flex;
       justify-content: center;
@@ -1343,6 +1345,7 @@
       </a>
       <nav>
         <a href="#menu" class="active">Menú</a>
+        <a href="tiendita.html" class="nav-tiendita">🛍️ Tiendita</a>
         <a href="#" onclick="abrirGuia();return false;">📖 Guía Torrons</a>
         <a href="#crea-torrons">🛠️ Crea tu Torrons</a>
         <a href="#info">Info</a>
@@ -1382,9 +1385,9 @@
       <button class="cat-btn" onclick="filterCategory('hotdog')">Hot-Dogs</button>
       <button class="cat-btn" onclick="filterCategory('papas')">Papas fritas</button>
       <button class="cat-btn" onclick="filterCategory('bebidas')">Bebidas</button>
-      <button class="cat-btn" onclick="filterCategory('turrones')">Turrones</button>
       <button class="cat-btn" onclick="filterCategory('otros')">Otros</button>
       <button class="cat-btn cat-crea" onclick="goToCrea()">🛠️ Crea tu Torrons</button>
+      <a class="cat-btn cat-tiendita" href="tiendita.html">🛍️ La tiendita</a>
     </div>
 
     <!-- Products -->
@@ -2499,7 +2502,7 @@
     function renderProducts(filter = 'all') {
       currentFilter = filter;
       const grid = document.getElementById('products-grid');
-      const filtered = filter === 'all' ? products : products.filter(p => p.category === filter);
+      const filtered = filter === 'all' ? products.filter(p => !(typeof TIENDITA_CATS !== 'undefined' && TIENDITA_CATS.includes(p.category))) : products.filter(p => p.category === filter);
 
       grid.innerHTML = filtered.map(p => {
         const available = isInStock(p.id);
@@ -2508,7 +2511,8 @@
           p.category === 'hotdog' ? 'Hot-Dog' :
           p.category === 'papas' ? 'Papas fritas' :
           p.category === 'bebidas' ? 'Bebida' :
-          p.category === 'turrones' ? 'Turrón' : 'Especial';
+          p.category === 'turrones' ? 'Turrón' :
+          p.category === 'cafe' ? 'Café' : 'Especial';
         const badge = available ? '' : '<div class="soldout-badge">Agotado</div>';
         const imgHtml = p.image
           ? '<img src="' + p.image + '" alt="' + p.name + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">' +
@@ -3816,6 +3820,8 @@
     window.guiaCerrar = function () { parar(); gcQuitar(); document.getElementById('gu-ov').classList.remove('open'); };
     window.guiaIr = function (sel) { guiaCerrar(); const el = document.querySelector(sel); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     if (/[?&#]guia\b/.test(location.search + location.hash)) setTimeout(() => abrirGuia(), 600);
+    // Viene de La tiendita con "Ir a pagar": abre el carrito
+    if (/[?&]carrito\b/.test(location.search)) setTimeout(() => { try { toggleCart(); } catch (e) {} }, 700);
   })();
   </script>
   <script src="cuenta.js?v=1"></script>

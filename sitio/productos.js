@@ -4,6 +4,9 @@
 // se guardan en Firebase y tienen prioridad.
 
 // ========== MENÚ DATA ==========
+// Categorías que solo aparecen en La tiendita (tiendita.html)
+const TIENDITA_CATS = ['cafe', 'turrones'];
+
 const products = [
   // Churrascos
   {
@@ -283,6 +286,88 @@ const products = [
     category: "bebidas",
     emoji: "💧",
     image: "imagenes/bebida-agua-pura.jpg"
+  },
+  // ===== La tiendita Torrons (se muestran en tiendita.html, no en el menú principal) =====
+  // Café (blend Huehuetenango y Santa Rosa)
+  {
+    id: 40,
+    name: "Café molido 200 g",
+    desc: "Café 100% arábica tostado y molido, listo para tu cafetera. Blend de Huehuetenango y Santa Rosa. 200 g (7 oz).",
+    price: 40,
+    category: "cafe",
+    emoji: "☕",
+    image: "imagenes/tiendita/cafe-molido-200.jpg",
+    tienda: { grupo: "molido", gramos: 200, onzas: 7 }
+  },
+  {
+    id: 41,
+    name: "Café molido 400 g",
+    desc: "Café 100% arábica tostado y molido, listo para tu cafetera. Blend de Huehuetenango y Santa Rosa. 400 g (14 oz).",
+    price: 70,
+    category: "cafe",
+    emoji: "☕",
+    image: "imagenes/tiendita/cafe-molido-400.jpg",
+    tienda: { grupo: "molido", gramos: 400, onzas: 14 }
+  },
+  {
+    id: 42,
+    name: "Café en grano 200 g",
+    desc: "Café 100% arábica tostado en grano entero, para moler al momento. Blend de Huehuetenango y Santa Rosa. 200 g (7 oz).",
+    price: 40,
+    category: "cafe",
+    emoji: "☕",
+    image: "imagenes/tiendita/cafe-grano-200.jpg",
+    tienda: { grupo: "grano", gramos: 200, onzas: 7 }
+  },
+  {
+    id: 43,
+    name: "Café en grano 400 g",
+    desc: "Café 100% arábica tostado en grano entero, para moler al momento. Blend de Huehuetenango y Santa Rosa. 400 g (14 oz).",
+    price: 70,
+    category: "cafe",
+    emoji: "☕",
+    image: "imagenes/tiendita/cafe-grano-400.jpg",
+    tienda: { grupo: "grano", gramos: 400, onzas: 14 }
+  },
+  {
+    id: 44,
+    name: "Café de Cardamomo 200 g",
+    desc: "Café 100% arábica con cardamomo natural, aroma fresco y especiado. Blend de Huehuetenango y Santa Rosa. 200 g (7 oz).",
+    price: 50,
+    category: "cafe",
+    emoji: "☕",
+    image: "imagenes/tiendita/cafe-cardamomo-200.jpg",
+    tienda: { grupo: "cardamomo", gramos: 200, onzas: 7 }
+  },
+  {
+    id: 45,
+    name: "Café de Cardamomo 400 g",
+    desc: "Café 100% arábica con cardamomo natural, aroma fresco y especiado. Blend de Huehuetenango y Santa Rosa. 400 g (14 oz).",
+    price: 90,
+    category: "cafe",
+    emoji: "☕",
+    image: "imagenes/tiendita/cafe-cardamomo-400.jpg",
+    tienda: { grupo: "cardamomo", gramos: 400, onzas: 14 }
+  },
+  {
+    id: 46,
+    name: "Café con canela 200 g",
+    desc: "Café 100% arábica con canela natural, dulzor y aroma cálido. Blend de Huehuetenango y Santa Rosa. 200 g (7 oz).",
+    price: 50,
+    category: "cafe",
+    emoji: "☕",
+    image: "imagenes/tiendita/cafe-canela-200.jpg",
+    tienda: { grupo: "canela", gramos: 200, onzas: 7 }
+  },
+  {
+    id: 47,
+    name: "Café con canela 400 g",
+    desc: "Café 100% arábica con canela natural, dulzor y aroma cálido. Blend de Huehuetenango y Santa Rosa. 400 g (14 oz).",
+    price: 90,
+    category: "cafe",
+    emoji: "☕",
+    image: "imagenes/tiendita/cafe-canela-400.jpg",
+    tienda: { grupo: "canela", gramos: 400, onzas: 14 }
   },
   // Turrones de chocolate
   {

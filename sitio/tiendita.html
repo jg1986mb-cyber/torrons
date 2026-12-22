@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>La tiendita Torrons · Café de Huehuetenango y Santa Rosa</title>
+  <meta name="description" content="La tiendita Torrons: café molido, en grano, de cardamomo y con canela, blend de Huehuetenango y Santa Rosa, y turrones de chocolate. Pide en línea en Guatemala.">
+  <meta name="theme-color" content="#B5401B">
+  <link rel="icon" href="imagenes/logo-torrons.png">
+  <meta property="og:title" content="La tiendita Torrons">
+  <meta property="og:description" content="Café de altura de Guatemala: blend de Huehuetenango y Santa Rosa. Molido, en grano, cardamomo y canela.">
+  <meta property="og:image" content="https://www.torronsguatemala.com/imagenes/tiendita/portada-tiendita.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --naranja: #E8742A;
+      --terracota: #B5401B;
+      --cafe: #4A2414;
+      --cafe-osc: #2E1A10;
+      --crema: #FBF3E8;
+      --arena: #F3E3CF;
+      --dorado: #D6AA5C;
+      --texto: #3B2417;
+      --suave: #8A6A55;
+      --sombra: 0 10px 30px rgba(74, 36, 20, .12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Outfit', system-ui, sans-serif; color: var(--texto); background: var(--crema); line-height: 1.55; }
+    a { color: inherit; }
+    .serif { font-family: 'Fraunces', Georgia, serif; }
+    button { font-family: inherit; cursor: pointer; }
+
+    /* ===== Encabezado ===== */
+    .top {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(251, 243, 232, .94); backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(74, 36, 20, .1);
+    }
+    .top-in { max-width: 1120px; margin: 0 auto; padding: 12px 18px; display: flex; align-items: center; gap: 12px; }
+    .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; flex: 1; min-width: 0; }
+    .marca img { width: 42px; height: 42px; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+    .marca b { font-family: 'Fraunces', serif; font-size: 1.15rem; color: var(--cafe); line-height: 1.1; display: block; }
+    .marca small { font-size: .72rem; color: var(--suave); letter-spacing: .08em; text-transform: uppercase; }
+    .volver { text-decoration: none; font-size: .88rem; font-weight: 500; color: var(--cafe); padding: 8px 14px; border-radius: 999px; border: 1.5px solid rgba(74,36,20,.2); white-space: nowrap; }
+    .btn-carrito { position: relative; border: none; background: var(--cafe); color: #fff; width: 44px; height: 44px; border-radius: 50%; font-size: 1.15rem; }
+    .btn-carrito .num, .flot-carrito .num {
+      position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
+      background: var(--naranja); color: #fff; font-size: .72rem; font-weight: 600; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ===== Portada ===== */
+    .hero { background: linear-gradient(160deg, #F08A3C 0%, var(--naranja) 35%, var(--terracota) 75%, var(--cafe) 100%); padding: 34px 18px 46px; }
+    .hero-in { max-width: 1060px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 440px) 1fr; gap: 44px; align-items: center; }
+    .hero-img { position: relative; border-radius: 26px; overflow: hidden; box-shadow: 0 24px 60px rgba(46, 26, 16, .45); outline: 1px solid rgba(214, 170, 92, .55); outline-offset: -10px; }
+    .hero-img img { display: block; width: 100%; height: auto; }
+    .hero-img .sobre { position: absolute; left: 0; right: 0; top: 69%; text-align: center; color: var(--crema); padding: 0 20px; }
+    .hero-img .sobre .linea { width: 60px; height: 1.5px; background: var(--dorado); margin: 0 auto 10px; }
+    .hero-img .sobre p { font-family: 'Fraunces', serif; font-size: clamp(1.05rem, 3.6vw, 1.35rem); letter-spacing: .02em; }
+    .hero-img .sobre small { display: block; margin-top: 4px; font-size: .78rem; letter-spacing: .22em; text-transform: uppercase; color: var(--dorado); }
+    .hero-txt { color: #fff; }
+    .hero-txt .eti { display: inline-block; font-size: .78rem; letter-spacing: .2em; text-transform: uppercase; color: var(--arena); border: 1px solid rgba(255,255,255,.35); padding: 6px 14px; border-radius: 999px; }
+    .hero-txt h1 { font-family: 'Fraunces', serif; font-size: clamp(2rem, 4.5vw, 3.2rem); line-height: 1.08; margin: 16px 0 14px; }
+    .hero-txt p { font-size: 1.05rem; color: #FBE7D3; max-width: 470px; }
+    .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; border: none; border-radius: 999px; padding: 13px 24px; font-weight: 600; font-size: .98rem; }
+    .btn-crema { background: var(--crema); color: var(--cafe); }
+    .btn-linea { border: 1.5px solid rgba(255,255,255,.6); color: #fff; background: transparent; }
+    .sellos { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 28px; font-size: .88rem; color: var(--arena); }
+    .sellos span b { display: block; font-family: 'Fraunces', serif; font-size: 1.25rem; color: #fff; }
+
+    /* ===== Origen ===== */
+    .seccion { max-width: 1120px; margin: 0 auto; padding: 56px 18px 10px; }
+    .tit { font-family: 'Fraunces', serif; font-size: clamp(1.6rem, 3.6vw, 2.2rem); color: var(--cafe); text-align: center; }
+    .sub { text-align: center; color: var(--suave); max-width: 640px; margin: 8px auto 0; }
+    .origen { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 28px; }
+    .orig { background: #fff; border-radius: 22px; padding: 24px; box-shadow: var(--sombra); position: relative; overflow: hidden; }
+    .orig::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 5px; background: linear-gradient(90deg, var(--naranja), var(--terracota)); }
+    .orig h3 { font-family: 'Fraunces', serif; color: var(--terracota); font-size: 1.3rem; }
+    .orig .alt { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); margin: 2px 0 10px; }
+    .orig ul { list-style: none; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .orig li { background: var(--arena); color: var(--cafe); font-size: .82rem; padding: 5px 12px; border-radius: 999px; }
+    .blend { margin-top: 18px; background: var(--cafe); color: var(--crema); border-radius: 22px; padding: 22px 24px; display: flex; gap: 16px; align-items: center; }
+    .blend .ico { font-size: 2rem; }
+    .blend b { font-family: 'Fraunces', serif; font-size: 1.15rem; color: #fff; }
+
+    /* ===== Catálogo ===== */
+    .buscar { max-width: 560px; margin: 26px auto 0; position: relative; }
+    .buscar input { width: 100%; border: 1.5px solid rgba(74,36,20,.18); background: #fff; border-radius: 999px; padding: 14px 20px 14px 48px; font-family: inherit; font-size: 1rem; color: var(--texto); outline: none; }
+    .buscar input:focus { border-color: var(--naranja); box-shadow: 0 0 0 4px rgba(232,116,42,.15); }
+    .buscar span { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); font-size: 1.05rem; opacity: .6; }
+    .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+    .chip { border: 1.5px solid rgba(74,36,20,.18); background: transparent; color: var(--cafe); border-radius: 999px; padding: 8px 18px; font-size: .92rem; font-weight: 500; }
+    .chip.on { background: var(--cafe); color: #fff; border-color: var(--cafe); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 22px; margin-top: 28px; }
+    .card { background: #fff; border-radius: 26px; padding: 14px 14px 20px; box-shadow: var(--sombra); display: flex; flex-direction: column; transition: transform .2s; }
+    .card:hover { transform: translateY(-3px); }
+    .card .foto { background: linear-gradient(180deg, #FFFDF9, var(--arena)); border-radius: 20px; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; cursor: pointer; }
+    .card .foto img { width: 86%; height: 94%; object-fit: contain; mix-blend-mode: multiply; }
+    .card .foto .em { font-size: 4rem; }
+    .card .foto .tag { position: absolute; top: 12px; left: 12px; background: var(--naranja); color: #fff; font-size: .72rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; letter-spacing: .04em; }
+    .card .foto .agot { position: absolute; inset: 0; background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--terracota); }
+    .card h3 { font-family: 'Fraunces', serif; font-size: 1.28rem; color: var(--cafe); margin: 16px 6px 2px; line-height: 1.2; }
+    .card .det { font-size: .86rem; color: var(--suave); margin: 0 6px; }
+    .card .precio { font-family: 'Fraunces', serif; font-size: 1.55rem; color: var(--cafe); margin: 10px 6px 0; }
+    .card .precio small { font-family: 'Outfit', sans-serif; font-size: .8rem; color: var(--suave); font-weight: 400; }
+    .card .pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 6px 0; }
+    .ver { background: none; border: none; color: var(--cafe); font-weight: 600; font-size: .98rem; padding: 4px 0; border-bottom: 2.5px solid var(--cafe); }
+    .mas { background: var(--terracota); color: #fff; border: none; border-radius: 999px; padding: 10px 16px; font-weight: 600; font-size: .9rem; }
+    .mas:disabled { background: #ccc; }
+    .vacio { text-align: center; color: var(--suave); padding: 40px 0; grid-column: 1 / -1; }
+
+    /* ===== Preparación ===== */
+    .prep { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 26px; }
+    .paso { background: var(--arena); border-radius: 20px; padding: 20px; }
+    .paso b { font-family: 'Fraunces', serif; color: var(--terracota); font-size: 1.05rem; display: block; margin-bottom: 4px; }
+
+    footer { margin-top: 60px; background: var(--cafe-osc); color: var(--arena); text-align: center; padding: 34px 18px 110px; font-size: .9rem; }
+    footer a { color: #fff; }
+    footer .f-marca { font-family: 'Fraunces', serif; font-size: 1.3rem; color: #fff; margin-bottom: 6px; }
+
+    /* ===== Botones flotantes ===== */
+    .flot-carrito { position: fixed; left: 16px; bottom: 18px; z-index: 60; width: 62px; height: 62px; border-radius: 50%; border: none; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.2); font-size: 1.5rem; }
+    .flot-wa { position: fixed; right: 16px; bottom: 18px; z-index: 60; display: flex; align-items: center; gap: 8px; text-decoration: none; background: #fff; color: var(--cafe); border-radius: 999px; padding: 8px 18px 8px 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); font-weight: 600; }
+    .flot-wa i { width: 42px; height: 42px; border-radius: 50%; background: #25D366; display: flex; align-items: center; justify-content: center; color: #fff; font-style: normal; font-size: 1.3rem; }
+
+    /* ===== Ventanas ===== */
+    .velo { position: fixed; inset: 0; background: rgba(46,26,16,.55); z-index: 90; display: none; align-items: flex-end; justify-content: center; }
+    .velo.abierto { display: flex; }
+    .hoja { background: var(--crema); width: 100%; max-width: 760px; max-height: 92vh; overflow-y: auto; border-radius: 26px 26px 0 0; padding: 22px 20px 26px; position: relative; animation: sube .25s ease; }
+    @keyframes sube { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .cerrar { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; border-radius: 50%; border: none; background: #fff; font-size: 1.1rem; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+    .det-grid { display: grid; grid-template-columns: 240px 1fr; gap: 22px; }
+    .det-foto { background: linear-gradient(180deg, #FFFDF9, var(--arena)); border-radius: 22px; display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; }
+    .det-foto img { width: 92%; height: 94%; object-fit: contain; mix-blend-mode: multiply; }
+    .det-foto .em { font-size: 5rem; }
+    .hoja h2 { font-family: 'Fraunces', serif; color: var(--cafe); font-size: 1.7rem; line-height: 1.15; padding-right: 40px; }
+    .hoja .lema { color: var(--terracota); font-weight: 500; margin-top: 4px; }
+    .tams { display: flex; gap: 10px; margin: 16px 0 4px; flex-wrap: wrap; }
+    .tam { border: 1.5px solid rgba(74,36,20,.2); background: #fff; border-radius: 16px; padding: 10px 16px; text-align: left; min-width: 130px; color: var(--cafe); }
+    .tam b { display: block; font-size: 1rem; }
+    .tam span { font-size: .82rem; color: var(--suave); }
+    .tam.on { border-color: var(--terracota); background: #FFF4EA; box-shadow: 0 0 0 3px rgba(181,64,27,.12); }
+    .tam:disabled { opacity: .45; }
+    .det-precio { font-family: 'Fraunces', serif; font-size: 2rem; color: var(--cafe); margin: 10px 0; }
+    .comprar { display: flex; gap: 12px; align-items: center; margin: 6px 0 18px; }
+    .cant { display: flex; align-items: center; background: #fff; border-radius: 999px; border: 1.5px solid rgba(74,36,20,.18); }
+    .cant button { width: 40px; height: 44px; border: none; background: none; font-size: 1.2rem; color: var(--cafe); }
+    .cant span { min-width: 26px; text-align: center; font-weight: 600; }
+    .agregar { flex: 1; border: none; border-radius: 999px; background: linear-gradient(135deg, var(--naranja), var(--terracota)); color: #fff; font-weight: 600; font-size: 1rem; padding: 13px 18px; }
+    .agregar:disabled { background: #bbb; }
+    .bloque { margin-top: 16px; }
+    .bloque h4 { font-family: 'Fraunces', serif; color: var(--terracota); font-size: 1.05rem; margin-bottom: 6px; }
+    .bloque p { font-size: .95rem; }
+    .ficha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .ficha div { background: #fff; border-radius: 14px; padding: 10px 12px; font-size: .86rem; }
+    .ficha div b { display: block; color: var(--suave); font-weight: 500; font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; }
+    .benef { list-style: none; margin-top: 4px; }
+    .benef li { padding: 5px 0 5px 26px; position: relative; font-size: .94rem; }
+    .benef li::before { content: '☕'; position: absolute; left: 0; top: 4px; font-size: .9rem; }
+
+    /* Carrito */
+    .c-item { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 16px; padding: 10px 12px; margin-top: 10px; }
+    .c-item .n { flex: 1; font-size: .92rem; }
+    .c-item .n small { display: block; color: var(--suave); }
+    .c-item .q { display: flex; align-items: center; gap: 4px; }
+    .c-item .q button { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgba(74,36,20,.2); background: #fff; }
+    .c-total { display: flex; justify-content: space-between; font-family: 'Fraunces', serif; font-size: 1.3rem; color: var(--cafe); margin: 18px 4px 6px; }
+    .c-nota { font-size: .84rem; color: var(--suave); margin: 0 4px 14px; }
+    .ir-pagar { display: block; text-align: center; text-decoration: none; width: 100%; border: none; border-radius: 999px; background: linear-gradient(135deg, var(--naranja), var(--terracota)); color: #fff; font-weight: 600; font-size: 1.02rem; padding: 15px; }
+    .seguir { display: block; width: 100%; margin-top: 10px; background: none; border: none; color: var(--cafe); font-weight: 500; padding: 8px; }
+
+    .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%) translateY(20px); background: var(--cafe); color: #fff; padding: 12px 20px; border-radius: 999px; font-size: .92rem; opacity: 0; pointer-events: none; transition: all .25s; z-index: 120; white-space: nowrap; }
+    .toast.ver { opacity: 1; transform: translateX(-50%); }
+
+    @media (min-width: 760px) {
+      .velo { align-items: center; }
+      .hoja { border-radius: 26px; }
+    }
+    @media (max-width: 820px) {
+      .hero-in { grid-template-columns: 1fr; gap: 26px; }
+      .hero-img { max-width: 440px; margin: 0 auto; width: 100%; }
+      .hero-txt { text-align: center; }
+      .hero-txt p { margin: 0 auto; }
+      .hero-btns, .sellos { justify-content: center; }
+    }
+    @media (max-width: 640px) {
+      .origen { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .card { border-radius: 20px; padding: 8px 8px 14px; }
+      .card .foto { border-radius: 16px; }
+      .card h3 { font-size: 1.04rem; margin: 12px 4px 2px; }
+      .card .det { font-size: .76rem; margin: 0 4px; }
+      .card .precio { font-size: 1.25rem; margin: 6px 4px 0; }
+      .card .pie { flex-direction: column; align-items: stretch; margin: 10px 4px 0; gap: 8px; }
+      .ver { align-self: flex-start; font-size: .9rem; }
+      .mas { padding: 9px 10px; }
+      .det-grid { grid-template-columns: 1fr; }
+      .det-foto { max-width: 220px; margin: 0 auto; width: 100%; }
+      .volver span { display: none; }
+      .marca small { display: none; }
+      .flot-wa b { display: none; }
+      .flot-wa { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top">
+    <div class="top-in">
+      <a class="marca" href="tiendita.html">
+        <img src="imagenes/logo-torrons.png" alt="Café Torrons">
+        <div><b>La tiendita Torrons</b><small>Café de altura · Guatemala</small></div>
+      </a>
+      <a class="volver" href="index.html#menu">← <span>Menú </span>Torrons</a>
+      <button class="btn-carrito" onclick="abrirCarrito()" aria-label="Ver carrito">🛒<span class="num" id="num1">0</span></button>
+    </div>
+  </header>
+
+  <!-- Portada -->
+  <section class="hero">
+    <div class="hero-in">
+      <div class="hero-img">
+        <img src="imagenes/tiendita/portada-tiendita.jpg" alt="La tiendita Torrons" width="912" height="1087">
+        <div class="sobre">
+          <div class="linea"></div>
+          <p>Café de altura de Guatemala</p>
+          <small>Huehuetenango · Santa Rosa</small>
+        </div>
+      </div>
+      <div class="hero-txt">
+        <span class="eti">Nuevo · Llévalo a casa</span>
+        <h1>El café de Torrons, ahora para tu casa</h1>
+        <p>Nuestro blend de Huehuetenango y Santa Rosa en café molido, en grano, con cardamomo y con canela. Y nuestros turrones de chocolate belga.</p>
+        <div class="hero-btns">
+          <a class="btn btn-crema" href="#productos">🛍️ Ver productos</a>
+          <a class="btn btn-linea" href="#origen">Conoce el blend</a>
+        </div>
+        <div class="sellos">
+          <span><b>100%</b>arábica</span>
+          <span><b>2</b>regiones</span>
+          <span><b>200 / 400 g</b>7 / 14 oz</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Origen del blend -->
+  <section class="seccion" id="origen">
+    <h2 class="tit">Lo mejor de dos regiones</h2>
+    <p class="sub">Unimos dos cafés guatemaltecos muy distintos para lograr una taza equilibrada: la viveza de la montaña con la dulzura del valle.</p>
+    <div class="origen">
+      <div class="orig">
+        <h3>Huehuetenango</h3>
+        <div class="alt">Montaña · gran altura</div>
+        <p>Café cultivado en las alturas del occidente de Guatemala, donde el clima fresco hace que el grano madure despacio. Aporta la <b>acidez brillante</b>, el aroma intenso y un cuerpo limpio.</p>
+        <ul><li>Acidez viva</li><li>Notas cítricas y florales</li><li>Aroma intenso</li></ul>
+      </div>
+      <div class="orig">
+        <h3>Santa Rosa</h3>
+        <div class="alt">Valles del oriente · clima cálido</div>
+        <p>Café de valles y laderas del oriente, con más sol y calor. Aporta el <b>dulzor y las notas frutales</b>, con un final suave que recuerda al chocolate y al caramelo.</p>
+        <ul><li>Más frutoso</li><li>Dulzor natural</li><li>Final achocolatado</li></ul>
+      </div>
+    </div>
+    <div class="blend">
+      <div class="ico">☕</div>
+      <div><b>El resultado: una taza balanceada</b><br>Ni muy ácida ni muy amarga. Buen aroma, cuerpo medio y un final dulce, ideal para tomar sola o con leche.</div>
+    </div>
+  </section>
+
+  <!-- Catálogo -->
+  <section class="seccion" id="productos">
+    <h2 class="tit">Nuestros productos</h2>
+    <p class="sub">Toca "Ver detalle" para elegir el tamaño y conocer cada producto.</p>
+    <div class="buscar">
+      <span>🔍</span>
+      <input id="q" type="search" placeholder="Buscar café, cardamomo, canela, chocolate..." oninput="pintar()" autocomplete="off">
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip on" data-f="todos" onclick="filtro(this)">Todos</button>
+      <button class="chip" data-f="clasico" onclick="filtro(this)">Café clásico</button>
+      <button class="chip" data-f="sabor" onclick="filtro(this)">Café con sabor</button>
+      <button class="chip" data-f="turrones" onclick="filtro(this)">Turrones</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- Cómo prepararlo -->
+  <section class="seccion">
+    <h2 class="tit">Cómo prepararlo</h2>
+    <div class="prep">
+      <div class="paso"><b>1 · La medida</b>Usa 2 cucharadas (unos 10 g) de café por cada taza de 180 ml de agua. Ajusta a tu gusto.</div>
+      <div class="paso"><b>2 · El agua</b>Agua recién hervida que reposó unos segundos. Muy hirviendo quema el café y lo amarga.</div>
+      <div class="paso"><b>3 · El grano</b>Si compras en grano, muélelo justo antes de preparar: así conserva todo su aroma.</div>
+      <div class="paso"><b>4 · Guárdalo bien</b>Cierra la bolsa con su zíper, sin aire, en un lugar fresco y oscuro. No lo metas a la refri.</div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="f-marca">La tiendita Torrons</div>
+    <p>Café Torrons · Lo mejor de dos mundos · 1a avenida A 1-00, zona 2, El Sauce, Guatemala</p>
+    <p style="margin-top:8px"><a href="index.html#menu">Menú Torrons</a> · <a href="legal.html">Términos y privacidad</a> · <a href="https://wa.me/50254602806" target="_blank" rel="noopener">WhatsApp</a></p>
+  </footer>
+
+  <button class="flot-carrito" onclick="abrirCarrito()" aria-label="Ver carrito">🛍️<span class="num" id="num2">0</span></button>
+  <a class="flot-wa" href="https://wa.me/50254602806?text=Hola%2C%20quiero%20comprar%20en%20La%20tiendita%20Torrons" target="_blank" rel="noopener"><i>💬</i><b>Compra aquí</b></a>
+
+  <!-- Detalle -->
+  <div class="velo" id="v-det" onclick="if(event.target===this)cerrar('v-det')">
+    <div class="hoja" id="h-det"></div>
+  </div>
+
+  <!-- Carrito -->
+  <div class="velo" id="v-car" onclick="if(event.target===this)cerrar('v-car')">
+    <div class="hoja">
+      <button class="cerrar" onclick="cerrar('v-car')">✕</button>
+      <h2>Tu carrito</h2>
+      <div id="c-lista"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="productos.js"></script>
+  <script>
+    // ===== Información de cada producto de la tiendita =====
+    // "grupo" junta los tamaños (200 g y 400 g) de un mismo café en una sola tarjeta.
+    const INFO = {
+      molido: {
+        tipo: 'clasico', etiqueta: 'Clásico',
+        lema: 'Listo para tu cafetera',
+        texto: 'Nuestro blend de Huehuetenango y Santa Rosa, tostado y molido para que solo tengas que preparar. Una taza balanceada: acidez agradable de la montaña y dulzor frutal del valle.',
+        ficha: [['Presentación', 'Molido'], ['Origen', 'Huehuetenango y Santa Rosa'], ['Tipo', '100% arábica'], ['Sabor', 'Balanceado, final dulce']],
+        notas: ['Acidez brillante y limpia de Huehuetenango', 'Notas frutales y achocolatadas de Santa Rosa', 'Cuerpo medio, ideal solo o con leche', 'Práctico: listo para cafetera de goteo, prensa francesa o percolador']
+      },
+      grano: {
+        tipo: 'clasico', etiqueta: 'Clásico',
+        lema: 'Muele al momento, máximo aroma',
+        texto: 'El mismo blend en grano entero. El grano guarda mejor sus aceites y su aroma, así que cada taza sabe a recién tostado. Muélelo a tu gusto según tu forma de preparar.',
+        ficha: [['Presentación', 'Grano entero'], ['Origen', 'Huehuetenango y Santa Rosa'], ['Tipo', '100% arábica'], ['Sabor', 'Aromático y balanceado']],
+        notas: ['Conserva la frescura por más tiempo que el molido', 'Tú eliges la molienda: espresso, goteo o prensa', 'Aroma intenso al moler', 'El favorito de quien disfruta preparar su café']
+      },
+      cardamomo: {
+        tipo: 'sabor', etiqueta: 'Con sabor',
+        lema: 'Un clásico guatemalteco',
+        texto: 'Nuestro blend con cardamomo natural. Guatemala es uno de los mayores productores de cardamomo del mundo, y el café con cardamomo es una tradición: aroma fresco, especiado y ligeramente cítrico.',
+        ficha: [['Sabor', 'Cardamomo natural'], ['Origen del café', 'Huehuetenango y Santa Rosa'], ['Aroma', 'Fresco y especiado'], ['Tipo', '100% arábica']],
+        notas: ['Sabor natural de cardamomo, sin esencias artificiales', 'Aroma fresco que se siente desde que abres la bolsa', 'Muy rico después de comer', 'Combina muy bien con un toque de leche']
+      },
+      canela: {
+        tipo: 'sabor', etiqueta: 'Con sabor',
+        lema: 'Cálido y dulce por naturaleza',
+        texto: 'Nuestro blend con canela natural. La canela realza el dulzor frutal de Santa Rosa y le da a la taza un aroma cálido, perfecto para las mañanas frías y las tardes en familia.',
+        ficha: [['Sabor', 'Canela natural'], ['Origen del café', 'Huehuetenango y Santa Rosa'], ['Aroma', 'Cálido y dulce'], ['Tipo', '100% arábica']],
+        notas: ['Sabor natural de canela, sin esencias artificiales', 'Se siente más dulce: muchos lo toman con menos azúcar', 'Aroma de hogar, ideal para compartir', 'Delicioso con leche, estilo café de olla']
+      }
+    };
+    const INFO_TURRON = {
+      25: { lema: 'Chocolate belga 55% cacao', texto: 'Turrón artesanal de chocolate belga con 55% de cacao y arándanos deshidratados. El amargor del cacao con el toque ácido y dulce de la fruta.', ficha: [['Chocolate', 'Belga 55% cacao'], ['Con', 'Arándanos deshidratados']], notas: ['Ideal para acompañar tu café', 'Buen detalle para regalar'] },
+      26: { lema: 'Chocolate belga 35% cacao', texto: 'Turrón artesanal de chocolate con leche belga (35% cacao) y coco rallado. Cremoso, dulce y con la textura del coco.', ficha: [['Chocolate', 'Con leche, belga 35% cacao'], ['Con', 'Coco rallado']], notas: ['Suave y cremoso', 'Buen detalle para regalar'] }
+    };
+
+    // ===== Precios y existencias desde Firebase (los mismos que cambias en el admin) =====
+    const BASE = {}; products.forEach(p => { BASE[p.id] = p.price; });
+    let PRECIOS = {}, DESC = {}, STOCK = {};
+    function aplicarPrecios() {
+      products.forEach(p => {
+        const n = Number(PRECIOS[p.id]); const lista = n > 0 ? n : BASE[p.id];
+        const pct = Math.round(Number(DESC[p.id]) || 0);
+        if (pct >= 1 && pct <= 90) { p.price = Math.round(lista * (1 - pct / 100) * 100) / 100; p.precioAntes = lista; p.descuento = pct; }
+        else { p.price = lista; delete p.precioAntes; delete p.descuento; }
+      });
+    }
+    const hay = id => STOCK[id] !== false;
+
+    // ===== Catálogo armado por tarjetas =====
+    const TIENDA = products.filter(p => TIENDITA_CATS.includes(p.category));
+    function tarjetas() {
+      const out = [];
+      Object.keys(INFO).forEach(g => {
+        const tams = TIENDA.filter(p => p.tienda && p.tienda.grupo === g).sort((a, b) => a.tienda.gramos - b.tienda.gramos);
+        if (tams.length) out.push({ key: g, nombre: tams[0].name.replace(/\s*\d+\s*g$/, ''), tipo: INFO[g].tipo, etiqueta: INFO[g].etiqueta, tams, info: INFO[g] });
+      });
+      TIENDA.filter(p => p.category === 'turrones').forEach(p => out.push({ key: 't' + p.id, nombre: p.name, tipo: 'turrones', etiqueta: 'Turrón', tams: [p], info: INFO_TURRON[p.id] || { lema: '', texto: p.desc, ficha: [], notas: [] } }));
+      return out;
+    }
+    let FILTRO = 'todos';
+    const q = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = n => 'Q' + (Number.isInteger(n) ? n : n.toFixed(2));
+
+    function filtro(b) {
+      FILTRO = b.dataset.f;
+      document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+      pintar();
+    }
+    function pintar() {
+      const busca = q(document.getElementById('q').value.trim());
+      const lista = tarjetas().filter(t => (FILTRO === 'todos' || t.tipo === FILTRO) &&
+        (!busca || q([t.nombre, t.info.lema, t.info.texto, t.etiqueta].concat(t.tams.map(x => x.desc)).join(' ')).includes(busca)));
+      const grid = document.getElementById('grid');
+      if (!lista.length) { grid.innerHTML = '<div class="vacio">No encontramos productos con "' + esc(document.getElementById('q').value) + '".</div>'; return; }
+      grid.innerHTML = lista.map(t => {
+        const p0 = t.tams[0], disp = t.tams.some(x => hay(x.id));
+        const desde = Math.min.apply(null, t.tams.map(x => x.price));
+        const tamTxt = t.tams[0].tienda ? t.tams.map(x => x.tienda.gramos + ' g').join(' · ') : 'Unidad';
+        const img = p0.image ? '<img src="' + p0.image + '" alt="' + esc(t.nombre) + '" loading="lazy" onerror="this.outerHTML=\'<div class=em>' + (p0.emoji || '☕') + '</div>\'">' : '<div class="em">' + (p0.emoji || '☕') + '</div>';
+        return '<div class="card">' +
+          '<div class="foto" onclick="detalle(\'' + t.key + '\')">' + img + '<span class="tag">' + esc(t.etiqueta) + '</span>' + (disp ? '' : '<div class="agot">Agotado</div>') + '</div>' +
+          '<h3>' + esc(t.nombre) + '</h3><div class="det">' + esc(tamTxt) + '</div>' +
+          '<div class="precio">' + (t.tams.length > 1 ? '<small>desde </small>' : '') + fmt(desde) + '</div>' +
+          '<div class="pie"><button class="ver" onclick="detalle(\'' + t.key + '\')">Ver detalle</button>' +
+          '<button class="mas" ' + (disp ? '' : 'disabled') + ' onclick="detalle(\'' + t.key + '\')">+ Agregar</button></div>' +
+        '</div>';
+      }).join('');
+    }
+
+    // ===== Ventana de detalle =====
+    let SEL = null, CANT = 1, ACTUAL = null;
+    function detalle(key) {
+      ACTUAL = tarjetas().find(t => t.key === key); if (!ACTUAL) return;
+      SEL = (ACTUAL.tams.find(x => hay(x.id)) || ACTUAL.tams[0]).id; CANT = 1;
+      pintarDetalle();
+      document.getElementById('v-det').classList.add('abierto');
+    }
+    function pintarDetalle() {
+      const t = ACTUAL, p = products.find(x => x.id === SEL), i = t.info;
+      const img = p.image ? '<img src="' + p.image + '" alt="' + esc(p.name) + '">' : '<div class="em">' + (p.emoji || '☕') + '</div>';
+      const tams = t.tams[0].tienda ? '<div class="tams">' + t.tams.map(x =>
+        '<button class="tam' + (x.id === SEL ? ' on' : '') + '" ' + (hay(x.id) ? '' : 'disabled') + ' onclick="SEL=' + x.id + ';pintarDetalle()">' +
+        '<b>' + x.tienda.gramos + ' g · ' + x.tienda.onzas + ' oz</b><span>' + (hay(x.id) ? fmt(x.price) : 'Agotado') + '</span></button>').join('') + '</div>' : '';
+      const precio = p.descuento ? '<s style="font-size:1.1rem;color:#9b8;margin-right:8px">' + fmt(p.precioAntes) + '</s>' + fmt(p.price) : fmt(p.price);
+      document.getElementById('h-det').innerHTML =
+        '<button class="cerrar" onclick="cerrar(\'v-det\')">✕</button>' +
+        '<div class="det-grid"><div class="det-foto">' + img + '</div><div>' +
+          '<h2>' + esc(t.nombre) + '</h2><div class="lema">' + esc(i.lema || '') + '</div>' + tams +
+          '<div class="det-precio">' + precio + '</div>' +
+          '<div class="comprar"><div class="cant"><button onclick="CANT=Math.max(1,CANT-1);pintarDetalle()">−</button><span>' + CANT + '</span><button onclick="CANT=Math.min(20,CANT+1);pintarDetalle()">+</button></div>' +
+          '<button class="agregar" ' + (hay(p.id) ? '' : 'disabled') + ' onclick="agregar()">' + (hay(p.id) ? '🛒 Agregar · ' + fmt(p.price * CANT) : 'Agotado') + '</button></div>' +
+          '<div class="bloque"><h4>Descripción</h4><p>' + esc(i.texto) + '</p></div>' +
+          (i.ficha && i.ficha.length ? '<div class="bloque"><h4>Características</h4><div class="ficha">' + i.ficha.concat(p.tienda ? [['Peso neto', p.tienda.gramos + ' g (' + p.tienda.onzas + ' oz)']] : []).map(f => '<div><b>' + esc(f[0]) + '</b>' + esc(f[1]) + '</div>').join('') + '</div></div>' : '') +
+          (i.notas && i.notas.length ? '<div class="bloque"><h4>Por qué te va a gustar</h4><ul class="benef">' + i.notas.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul></div>' : '') +
+        '</div></div>';
+    }
+    function cerrar(id) { document.getElementById(id).classList.remove('abierto'); }
+
+    // ===== Carrito (el mismo del menú principal: se paga en la página de Torrons) =====
+    const leer = () => { try { return JSON.parse(localStorage.getItem('torronsCart') || '[]'); } catch (e) { return []; } };
+    const guardar = c => { try { localStorage.setItem('torronsCart', JSON.stringify(c)); } catch (e) {} contar(); };
+    function contar() {
+      const n = leer().reduce((s, i) => s + (Number(i.qty) || 0), 0);
+      document.getElementById('num1').textContent = n; document.getElementById('num2').textContent = n;
+    }
+    function agregar() {
+      const p = products.find(x => x.id === SEL); if (!p || !hay(p.id)) return;
+      const c = leer(); const k = String(p.id);
+      const ex = c.find(i => (i.cartKey || String(i.id)) === k);
+      if (ex) ex.qty = (Number(ex.qty) || 0) + CANT;
+      else c.push({ id: p.id, cartKey: k, name: p.name, price: p.price, qty: CANT, option: null });
+      guardar(c); cerrar('v-det'); toast('✓ ' + p.name + ' agregado');
+    }
+    function cambiar(k, d) {
+      const c = leer(); const it = c.find(i => (i.cartKey || String(i.id)) === k); if (!it) return;
+      it.qty = (Number(it.qty) || 0) + d;
+      guardar(it.qty > 0 ? c : c.filter(i => i !== it)); pintarCarrito();
+    }
+    function abrirCarrito() { pintarCarrito(); document.getElementById('v-car').classList.add('abierto'); }
+    function pintarCarrito() {
+      const c = leer(); const el = document.getElementById('c-lista');
+      if (!c.length) { el.innerHTML = '<p class="c-nota" style="margin-top:14px">Tu carrito está vacío.</p><button class="seguir" onclick="cerrar(\'v-car\')">Seguir comprando</button>'; return; }
+      const deTienda = id => TIENDA.some(p => p.id === id);
+      const total = c.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
+      el.innerHTML = c.map(i => {
+        const k = i.cartKey || String(i.id), sub = (Number(i.price) || 0) * (Number(i.qty) || 0);
+        return '<div class="c-item"><div class="n">' + esc(String(i.name).replace(/^↳\s*/, '')) + '<small>' + fmt(sub) + '</small></div>' +
+          (deTienda(i.id) ? '<div class="q"><button onclick="cambiar(\'' + esc(k) + '\',-1)">−</button><b>' + i.qty + '</b><button onclick="cambiar(\'' + esc(k) + '\',1)">+</button></div>' : '<b>×' + i.qty + '</b>') + '</div>';
+      }).join('') +
+      '<div class="c-total"><span>Total</span><span>' + fmt(Math.round(total * 100) / 100) + '</span></div>' +
+      '<p class="c-nota">Se paga en la página de Café Torrons, con delivery o recogiendo en tienda. Puedes sumar comida del menú en el mismo pedido.</p>' +
+      '<a class="ir-pagar" href="index.html?carrito=1#menu">Ir a pagar →</a>' +
+      '<button class="seguir" onclick="cerrar(\'v-car\')">Seguir comprando</button>';
+    }
+    let tt; function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('ver'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('ver'), 2200); }
+    window.addEventListener('storage', e => { if (e.key === 'torronsCart') contar(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrar('v-det'); cerrar('v-car'); } });
+
+    pintar(); contar();
+
+    try {
+      firebase.initializeApp({
+        apiKey: "AIzaSyB5NHQqpKBUCiJH3GHfkLEmTd0Q69PPKK8",
+        authDomain: "cafe-torrons.firebaseapp.com",
+        databaseURL: "https://cafe-torrons-default-rtdb.firebaseio.com",
+        projectId: "cafe-torrons",
+        storageBucket: "cafe-torrons.firebasestorage.app",
+        messagingSenderId: "157355471209",
+        appId: "1:157355471209:web:6f25f061685317b3034df8"
+      });
+      const db = firebase.database();
+      const refrescar = () => { aplicarPrecios(); pintar(); if (document.getElementById('v-det').classList.contains('abierto')) pintarDetalle(); };
+      db.ref('precios').on('value', s => { PRECIOS = s.val() || {}; refrescar(); });
+      db.ref('config/descuentos').on('value', s => { DESC = s.val() || {}; refrescar(); });
+      db.ref('stock').on('value', s => { STOCK = s.val() || {}; refrescar(); });
+    } catch (e) { console.warn('Sin conexión a precios en vivo', e); }
+  </script>
+</body>
+</html>
