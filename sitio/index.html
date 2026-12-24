@@ -1429,7 +1429,7 @@
       </div>
       <div class="info-card">
         <h3>🚚 Envíos</h3>
-        <p><strong>Delivery:</strong> según la distancia, desde Q 20.00, con nuestros motoristas. Lo calculamos al compartir tu ubicación.<br>
+        <p><strong>Delivery:</strong> según la distancia, desde Q <span class="js-envio-min">18.00</span>, con un servicio de envío externo (inDrive, Uber u otro). Lo calculamos al compartir tu ubicación.<br>
         <strong>Retiro en local:</strong> sin costo.<br>
         <!-- ZONAS DE COBERTURA: reemplazar la siguiente línea por la lista de zonas -->
         <strong>Cobertura:</strong> marca tu ubicación en el carrito y te decimos al instante si llegamos; si tienes dudas, escríbenos en 💬 Ayuda.</p>
@@ -1955,8 +1955,8 @@
 
     // ========== ENVÍO POR DISTANCIA ==========
     const TORRONS_POS = [14.6495488, -90.5178091];
-    let ENVIO = { base: 15, porKm: 4, minimo: 20, maxKm: 12 };
-    setTimeout(() => db.ref('config/envio').on('value', s => { const v = s.val() || {}; ENVIO = { base: Number(v.base) || 15, porKm: Number(v.porKm) || 4, minimo: Number(v.minimo) || 20, maxKm: Number(v.maxKm) || 12 }; if (envioCalc) aplicarTarifa(); }), 0);
+    let ENVIO = { base: 15, porKm: 3, minimo: 18, maxKm: 12 };
+    setTimeout(() => db.ref('config/envio').on('value', s => { const v = s.val() || {}; ENVIO = { base: Number(v.base) || 15, porKm: Number(v.porKm) || 3, minimo: Number(v.minimo) || 18, maxKm: Number(v.maxKm) || 12 }; document.querySelectorAll('.js-envio-min').forEach(el => el.textContent = ENVIO.minimo.toFixed(2)); if (envioCalc) aplicarTarifa(); }), 0);
     let envioCalc = null; // { lat, lng, km, min, tarifa, monto, fuera }
     // El envío lo factura Torrons: al cliente se le suma el 12% de IVA y el motorista recibe el 100% de la tarifa
     // Torrons es pequeño contribuyente (5%, lo absorbe Torrons): el cliente paga la tarifa y el motorista recibe el 100%

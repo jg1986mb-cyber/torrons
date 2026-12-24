@@ -279,7 +279,7 @@
       <ul>
         <li>Café Torrons <b>no tiene repartidores propios</b>. Las entregas a domicilio las hace un <b>servicio de transporte externo</b>, como <b>inDrive</b>, <b>Uber</b> u otra empresa similar, que nosotros solicitamos por ti cuando tu pedido está listo.</li>
         <li>El repartidor es contratado por esa empresa externa: <b>no es empleado de Café Torrons</b>.</li>
-        <li><b>Costo del envío:</b> se calcula por la distancia entre nuestro local y la ubicación que marcas en el mapa. Lo ves en el carrito <b>antes de pagar</b> y se cobra con tarjeta junto con tus productos. Café Torrons le paga el viaje a la empresa de transporte: <b>tú no le pagas nada al repartidor</b>.</li>
+        <li><b>Costo del envío:</b> se calcula por la distancia entre nuestro local y la ubicación que marcas en el mapa. Desde <b>Q<span class="js-envio-min">18</span></b>. Lo ves en el carrito <b>antes de pagar</b> y se cobra con tarjeta junto con tus productos. Café Torrons le paga el viaje a la empresa de transporte: <b>tú no le pagas nada al repartidor</b>.</li>
         <li><b>Cobertura:</b> entregamos dentro de un radio de aproximadamente 12 km. Si estás más lejos, puedes elegir <b>🏪 Retiro en local</b>.</li>
         <li><b>Tiempos:</b> el tiempo de entrega es <b>estimado</b> y depende de la disponibilidad de repartidores del servicio externo, el tráfico y el clima. En horas de mucha demanda puede tardar más.</li>
         <li>Para hacer la entrega compartimos con el servicio externo solo tu <b>nombre, teléfono y dirección</b>. Ese servicio también tiene sus propias políticas de privacidad.</li>
@@ -302,6 +302,11 @@
         if (h.dias) document.querySelectorAll('.js-dias').forEach(el => el.textContent = h.dias);
         if (h.horas) document.querySelectorAll('.js-horas').forEach(el => el.textContent = h.horas);
       })
+      .catch(() => {});
+    // Envío mínimo automático (el mismo del admin)
+    fetch('https://cafe-torrons-default-rtdb.firebaseio.com/config/envio.json')
+      .then(r => r.ok ? r.json() : null)
+      .then(v => { const m = v && Number(v.minimo); if (m > 0) document.querySelectorAll('.js-envio-min').forEach(el => el.textContent = m); })
       .catch(() => {});
   </script>
 </body>
