@@ -17,9 +17,9 @@
   /* ---------- Estilos ---------- */
   var css = `
   .nv-logo { position: relative; display: inline-block; line-height: 0; flex: 0 0 auto; }
-  .nv-gorro { position: absolute; width: 82%; left: 28%; top: -48%; transform: rotate(18deg); transform-origin: 20% 90%;
+  .nv-gorro { position: absolute; width: 64%; left: 46%; top: -26%; transform: rotate(24deg); transform-origin: 20% 90%;
     pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); animation: nvGorro 3.2s ease-in-out infinite; z-index: 2; }
-  @keyframes nvGorro { 0%,100% { transform: rotate(18deg); } 50% { transform: rotate(10deg); } }
+  @keyframes nvGorro { 0%,100% { transform: rotate(24deg); } 50% { transform: rotate(16deg); } }
   .nv-gorro .pompon { animation: nvPompon 3.2s ease-in-out infinite; transform-origin: 82px 14px; }
   @keyframes nvPompon { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-3px,3px); } }
 

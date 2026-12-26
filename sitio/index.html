@@ -58,6 +58,39 @@
       font-weight: 500;
     }
 
+    /* Barra de música */
+    .musica-bar {
+      display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: nowrap;
+      background: linear-gradient(90deg, #2A1206, #5C2A12 50%, #2A1206);
+      padding: 5px 12px; font-size: 0.82rem; color: #FBF3E8;
+      border-bottom: 1px solid rgba(246,196,92,0.25);
+    }
+    .mus-play {
+      width: 28px; height: 28px; border-radius: 50%; border: none; cursor: pointer; flex: 0 0 auto;
+      background: #E8742A; color: #fff; font-size: 0.8rem; line-height: 1; padding: 0;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35); transition: transform .15s;
+    }
+    .mus-play:hover { transform: scale(1.08); }
+    .mus-titulo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .mus-titulo b { color: #F6C45C; }
+    .mus-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; flex: 0 0 auto; }
+    .mus-eq i { display: block; width: 3px; height: 4px; background: #F6C45C; border-radius: 1px; }
+    .musica-bar.sonando .mus-eq i { animation: musEq .8s ease-in-out infinite; }
+    .musica-bar.sonando .mus-eq i:nth-child(2) { animation-delay: .2s; }
+    .musica-bar.sonando .mus-eq i:nth-child(3) { animation-delay: .4s; }
+    .musica-bar.sonando .mus-eq i:nth-child(4) { animation-delay: .1s; }
+    @keyframes musEq { 0%,100% { height: 4px; } 50% { height: 14px; } }
+    .mus-dl {
+      flex: 0 0 auto; color: #2A1206; background: #F6C45C; text-decoration: none; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; white-space: nowrap;
+    }
+    .mus-dl:hover { background: #fff; }
+    @media (max-width: 560px) {
+      .mus-sub { display: none; }
+      .musica-bar { gap: 7px; padding: 4px 8px; }
+      .mus-eq { display: none; }
+    }
+
     .header-main {
       max-width: 1200px;
       margin: 0 auto;
@@ -1334,6 +1367,15 @@
     <div id="closed-banner" class="closed-banner" style="display:none;"></div>
     <div class="header-top">
       🕒 <span class="js-dias">Martes a Sábado</span> · <span class="js-horas">2:00 pm – 9:00 pm</span> · Pedidos en línea
+    </div>
+    <!-- ===== MÚSICA: "Antojo de torrón" ===== -->
+    <div class="musica-bar" id="musica-bar">
+      <button type="button" class="mus-play" id="mus-play" aria-label="Reproducir canción">▶</button>
+      <span class="mus-titulo">🎶 <b>Antojo de torrón</b><span class="mus-sub"> · nuestra canción</span></span>
+      <span class="mus-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <a class="mus-dl" href="musica/antojo-de-torron.mp3" download="Antojo de torron - Cafe Torrons.mp3">⬇ MP3</a>
+      <a class="mus-dl" href="musica/antojo-de-torron.mp4" download="Antojo de torron - Cafe Torrons.mp4">⬇ MP4</a>
+      <audio id="mus-audio" src="musica/antojo-de-torron.mp3" preload="auto" loop></audio>
     </div>
     <div class="header-main">
       <a href="#" class="logo">
@@ -3825,6 +3867,68 @@
   })();
   </script>
   <script src="cuenta.js?v=1"></script>
-  <script src="navidad.js?v=2" defer></script>
+  <script src="navidad.js?v=3" defer></script>
+  <script>
+    // ===== MÚSICA: suena sola al abrir, a volumen moderado =====
+    (function () {
+      const bar = document.getElementById('musica-bar');
+      const btn = document.getElementById('mus-play');
+      const au = document.getElementById('mus-audio');
+      if (!bar || !btn || !au) return;
+      const VOL = 0.3;
+      au.volume = VOL;
+      let pausadoPorCliente = false;
+      try { pausadoPorCliente = sessionStorage.getItem('torronsMusica') === 'pausa'; } catch (e) {}
+
+      function pintar() {
+        const sonando = !au.paused;
+        bar.classList.toggle('sonando', sonando);
+        btn.textContent = sonando ? '⏸' : '▶';
+        btn.setAttribute('aria-label', sonando ? 'Pausar canción' : 'Reproducir canción');
+      }
+      au.addEventListener('play', pintar);
+      au.addEventListener('pause', pintar);
+
+      function sonar() {
+        au.volume = VOL;
+        return au.play().then(pintar);
+      }
+      // Los navegadores no dejan sonar audio sin que la persona toque la página:
+      // se intenta al abrir y, si no lo permite, arranca con el primer toque o tecla.
+      function alPrimerToque(e) {
+        if (e && e.target && e.target.closest && e.target.closest('#musica-bar')) return quitar();
+        quitar();
+        if (!pausadoPorCliente && au.paused) sonar().catch(() => {});
+      }
+      function quitar() {
+        ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.removeEventListener(ev, alPrimerToque, true));
+      }
+      if (!pausadoPorCliente) {
+        sonar().then(quitar).catch(() => {
+          ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, alPrimerToque, true));
+        });
+      }
+
+      btn.addEventListener('click', () => {
+        if (au.paused) {
+          pausadoPorCliente = false;
+          try { sessionStorage.removeItem('torronsMusica'); } catch (e) {}
+          sonar().catch(() => {});
+        } else {
+          pausadoPorCliente = true;
+          try { sessionStorage.setItem('torronsMusica', 'pausa'); } catch (e) {}
+          au.pause();
+        }
+      });
+
+      // Si suena otro audio (por ejemplo la Guía Torrons), la canción se pausa
+      const playOriginal = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        if (this !== au && !au.paused) au.pause();
+        return playOriginal.apply(this, arguments);
+      };
+      pintar();
+    })();
+  </script>
 </body>
 </html>
